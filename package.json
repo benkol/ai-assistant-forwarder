@@ -1,0 +1,89 @@
+{
+  "name": "ai-assistant-forwarder",
+  "version": "0.1.0",
+  "description": "Forwards the WhatsApp chats you pick to your personal AI assistant.",
+  "main": "dist/main.mjs",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/build.mjs && electron .",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "icons": "node scripts/make-icons.mjs",
+    "dist": "node scripts/build.mjs && electron-builder --win",
+    "release": "node scripts/build.mjs && electron-builder --win --publish always"
+  },
+  "type": "module",
+  "dependencies": {
+    "baileys": "^7.0.0",
+    "electron-updater": "^6.8.11",
+    "nodemailer": "^10.6.2",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/nodemailer": "^8.0.2",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "productName": "AI Assistant Forwarder",
+  "author": "AI Assistant Forwarder",
+  "license": "UNLICENSED",
+  "private": true,
+  "build": {
+    "appId": "com.aiassistantforwarder.app",
+    "productName": "AI Assistant Forwarder",
+    "copyright": "Shared with friends and family",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "AI-Assistant-Forwarder-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": false,
+      "createStartMenuShortcut": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "AI Assistant Forwarder",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "uninstallDisplayName": "AI Assistant Forwarder"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "benkol",
+        "repo": "ai-assistant-forwarder",
+        "releaseType": "release"
+      }
+    ]
+  }
+}

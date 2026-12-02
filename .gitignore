@@ -1,0 +1,7 @@
+node_modules/
+dist/
+release/
+*.log
+build-config.json
+.env
+.netlify

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 220" font-family="Segoe UI, sans-serif" font-size="13">
+  <rect width="520" height="220" fill="#fff"/>
+  <!-- Phone 1: Settings -->
+  <g transform="translate(20,14)">
+    <rect width="140" height="192" rx="18" fill="#F3F5F7" stroke="#C9D0D6" stroke-width="2"/>
+    <text x="70" y="30" text-anchor="middle" font-weight="700" fill="#1B1F24">WhatsApp</text>
+    <rect x="14" y="44" width="112" height="20" rx="4" fill="#E2E6EA"/>
+    <rect x="14" y="72" width="112" height="20" rx="4" fill="#E2E6EA"/>
+    <rect x="14" y="100" width="112" height="20" rx="4" fill="#E2E6EA"/>
+    <rect x="10" y="156" width="120" height="26" rx="6" fill="#fff" stroke="#E2E6EA"/>
+    <circle cx="108" cy="169" r="10" fill="#0F9D76"/>
+    <text x="108" y="173" text-anchor="middle" fill="#fff" font-size="11">⚙</text>
+    <text x="70" y="146" text-anchor="middle" fill="#5B6570" font-size="11">Settings or ⋮ menu</text>
+  </g>
+  <text x="178" y="116" font-size="26" fill="#0F9D76">→</text>
+  <!-- Phone 2: Linked devices -->
+  <g transform="translate(200,14)">
+    <rect width="140" height="192" rx="18" fill="#F3F5F7" stroke="#C9D0D6" stroke-width="2"/>
+    <text x="70" y="30" text-anchor="middle" font-weight="700" fill="#1B1F24">Settings</text>
+    <rect x="14" y="44" width="112" height="20" rx="4" fill="#E2E6EA"/>
+    <rect x="10" y="72" width="120" height="28" rx="6" fill="#E3F5EF" stroke="#0F9D76" stroke-width="2"/>
+    <text x="70" y="91" text-anchor="middle" font-weight="600" fill="#0A6E52">Linked devices</text>
+    <rect x="14" y="108" width="112" height="20" rx="4" fill="#E2E6EA"/>
+    <rect x="14" y="136" width="112" height="20" rx="4" fill="#E2E6EA"/>
+  </g>
+  <text x="358" y="116" font-size="26" fill="#0F9D76">→</text>
+  <!-- Phone 3: Link a device -->
+  <g transform="translate(380,14)">
+    <rect width="140" height="192" rx="18" fill="#F3F5F7" stroke="#C9D0D6" stroke-width="2"/>
+    <text x="70" y="30" text-anchor="middle" font-weight="700" fill="#1B1F24">Linked devices</text>
+    <rect x="18" y="52" width="104" height="72" rx="8" fill="#fff" stroke="#E2E6EA"/>
+    <path d="M44 74 h16 M44 74 v16 M96 74 h-16 M96 74 v16 M44 108 h16 M44 108 v-16 M96 108 h-16 M96 108 v-16" stroke="#1B1F24" stroke-width="3" fill="none"/>
+    <rect x="16" y="138" width="108" height="28" rx="14" fill="#0F9D76"/>
+    <text x="70" y="157" text-anchor="middle" font-weight="600" fill="#fff">Link a device</text>
+  </g>
+</svg>
