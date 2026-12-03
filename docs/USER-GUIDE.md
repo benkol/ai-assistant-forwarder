@@ -14,13 +14,16 @@ Setup takes about 5 minutes.
 
 ## 1. Install the app
 
-1. Open the link you were sent and download **AI-Assistant-Forwarder-Setup.exe**.
+1. Open the link you were sent and download **AI-Assistant-Forwarder-Setup-0.1.0.exe** (the number may be higher).
 2. Double-click the downloaded file.
 3. **Windows may show a blue box saying "Windows protected your PC."** This appears because the app is shared privately among friends and family and isn't registered with Microsoft. You only see it once.
-   - Click **More info**.
-   - Click **Run anyway**.
+   1. Click **More info** (under the text). Don't click *Don't run*.
 
-   ![The blue "Windows protected your PC" box: click More info, then Run anyway](images/smartscreen.svg)
+      ![The blue "Windows protected your PC" box, with the More info link under the text](images/smartscreen-1-more-info.jpg)
+
+   2. Check that it says **AI-Assistant-Forwarder-Setup**, then click **Run anyway**. "Unknown publisher" is expected.
+
+      ![After clicking More info, the app name and a Run anyway button appear](images/smartscreen-2-run-anyway.jpg)
 
 4. The app installs by itself (no questions, no admin password) and opens.
 

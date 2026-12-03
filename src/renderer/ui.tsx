@@ -13,7 +13,24 @@ export function Switch({ on, onChange, label, disabled }: { on: boolean; onChang
   );
 }
 
-export function AssistantLogo({ a, size = 44 }: { a: Pick<AssistantInfo, 'name' | 'color'>; size?: number }) {
+/** Each assistant's own site icon, bundled in images/assistants (the CSP blocks remote images). */
+const LOGO_FILES: Partial<Record<AssistantInfo['id'], string>> = {
+  instinct: 'instinct.png', muse: 'muse.svg', grok: 'grok.svg', spark: 'spark.png', duet: 'duet.svg', dots: 'dots.png',
+};
+/** Icons that already are a filled square; the others get a white tile with some padding. */
+const FULL_BLEED = new Set<AssistantInfo['id']>(['instinct', 'grok']);
+
+export function AssistantLogo({ a, size = 44 }: { a: Pick<AssistantInfo, 'id' | 'name' | 'color'>; size?: number }) {
+  const [broken, setBroken] = useState(false);
+  const file = LOGO_FILES[a.id];
+  if (file && !broken) {
+    return (
+      <span className={`logo image ${FULL_BLEED.has(a.id) ? 'bleed' : ''}`} style={{ width: size, height: size, padding: FULL_BLEED.has(a.id) ? 0 : Math.round(size * 0.14) }} aria-hidden>
+        <img src={`images/assistants/${file}`} alt="" onError={() => setBroken(true)} />
+      </span>
+    );
+  }
+  // Fallback: a coloured tile with the product's first letter.
   const letters = a.name.replace(/^(Meta|xAI|Claude|OpenAI|Google( Gemini)?)\s+/, '').slice(0, 1);
   return (
     <span className="logo" style={{ background: a.color, width: size, height: size, fontSize: size * 0.45 }} aria-hidden>

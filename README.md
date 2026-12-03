@@ -132,6 +132,7 @@ Before the first real use, still to do with real accounts (nothing real has been
 1. Add the id to `AssistantId` in `src/shared/types.ts`.
 2. Create `src/main/adapters/<id>.ts`. For an email assistant this is about 25 lines with `makeEmailAdapter` (see `grok.ts`). For an API/webhook assistant, implement `AssistantAdapter` directly: `deliver`, `notify`, `replySource`, `teachPrompt`, `validate`.
 3. Add it to `ADAPTERS` in `src/main/adapters/index.ts`.
+4. Put its icon in `src/renderer/images/assistants/` and add it to `LOGO_FILES` in `src/renderer/ui.tsx`. Without one, the app shows a coloured letter tile. The current icons are each product's own site icon (downloaded 3 Dec 2026). Duet, Dots, Grok Bot and Spark use their company's general icon. No company publishes a logo kit, and Google's brand rules restrict logo use to partners.
 
 The UI picks it up automatically: card, connect form, teach prompt, and the Send-as-me tab if `canReply` is true.
 

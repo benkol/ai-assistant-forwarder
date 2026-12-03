@@ -129,6 +129,9 @@ details.help-details[open] { background: #FAFBFC; padding: 10px; border-radius: 
 .card-sub { color: var(--muted); font-size: 13px; line-height: 1.35; }
 .badge { background: #EEF1F4; color: var(--muted); font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
 .logo { border-radius: 12px; color: #fff; display: grid; place-items: center; font-weight: 700; flex: none; }
+.logo.image { background: #fff; border: 1px solid #E3E6EA; overflow: hidden; box-sizing: border-box; }
+.logo.image.bleed { border: none; }
+.logo.image img { width: 100%; height: 100%; object-fit: contain; display: block; }
 
 /* Copy box */
 .copybox { position: relative; }

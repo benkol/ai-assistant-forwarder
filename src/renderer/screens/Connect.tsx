@@ -36,7 +36,7 @@ export function EmailSignIn({ s, extended = false }: { s: AppState; extended?: b
       <details className="help-details">
         <summary>Google says "Google hasn't verified this app"?</summary>
         <p>That's expected: this app is shared among friends and family, so it hasn't been through Google's paid review.
-          The app can only send email for you; it can't read your inbox unless you turn on "Assistant can reply" later.</p>
+          The app can only send email for you; it can't read your inbox unless you turn on "Send as me" later.</p>
         <p><strong>1.</strong> Click <strong>Advanced</strong> (bottom left), not "Back to safety".</p>
         <img className="illustration" src="images/google-1-advanced.jpg" alt="Google warning screen with the Advanced link at the bottom left" />
         <p><strong>2.</strong> Click <strong>Go to AI Assistant Forwarder (unsafe)</strong>.</p>

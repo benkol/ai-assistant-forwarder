@@ -157,7 +157,8 @@ function refreshTray() {
 }
 
 function applyLoginItem(s: Settings) {
-  if (!app.isPackaged) return;
+  // Demo, test and screenshot runs must not register themselves to start at login.
+  if (!app.isPackaged || isDemo() || process.env.AAF_USER_DATA) return;
   app.setLoginItemSettings({ openAtLogin: s.startAtLogin, args: ['--hidden'], name: 'AI Assistant Forwarder' });
 }
 

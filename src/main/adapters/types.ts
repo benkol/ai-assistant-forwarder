@@ -1,5 +1,5 @@
 // The common interface every assistant adapter implements.
-// Adding an assistant = one new file in this folder + one line in index.ts + a logo colour.
+// Adding an assistant = one new file in this folder + one line in index.ts + an icon (see README).
 
 import type { AssistantInfo, Settings } from '../../shared/types.js';
 import type { Digest } from '../digest.js';
