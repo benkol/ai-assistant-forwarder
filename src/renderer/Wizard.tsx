@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { AppState, SetupStep } from '../shared/types';
 import { act, useRunner } from './api';
+import { AboutMe } from './screens/AboutMe';
 import { AssistantPicker } from './screens/AssistantPicker';
 import { ChatPicker } from './screens/ChatPicker';
 import { Connect } from './screens/Connect';
@@ -54,6 +55,7 @@ export function Wizard({ s }: { s: AppState }) {
             <h2>Which chats should your assistant see?</h2>
             <p className="lead">Turn on the chats and groups you want forwarded. Everything else stays private. You can change this any time.</p>
             <ChatPicker s={s} />
+            <AboutMe s={s} compact />
             <div className="actions">
               {!s.chats.some((c) => c.selected) && <span className="muted small">Turn on at least one chat.</span>}
               <button className="btn primary" disabled={!s.chats.some((c) => c.selected)} onClick={next}>Continue</button>

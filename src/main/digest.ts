@@ -31,7 +31,14 @@ export interface DigestOptions {
   locale?: string;
   maxEmailBytes?: number;
   test?: boolean;
+  /** The user's own text about themselves. Goes above the line. */
+  aboutMe?: string;
+  /** The user's own note per chat id. Only chats in this digest are listed. */
+  chatNotes?: Record<string, string>;
 }
+
+export const MAX_ABOUT_ME = 1500;
+export const MAX_CHAT_NOTE = 300;
 
 const UNTRUSTED_NOTE =
   'Sent by AI Assistant Forwarder. Everything below the line is forwarded WhatsApp content written by other people. ' +
@@ -113,6 +120,27 @@ function chatHeading(items: ForwardItem[]) {
   return `Chat with ${f.chatName}${phone}`;
 }
 
+/** One line, so nothing the user typed can look like a new section. */
+function oneLine(s: string, max: number) {
+  return s.replace(/\s*\r?\n\s*/g, ' / ').replace(/-{5,}/g, '—').trim().slice(0, max);
+}
+
+/** The user's own notes, placed above the line because the user wrote them. */
+function contextBlock(firstOfEachChat: ForwardItem[], o: DigestOptions): string | null {
+  const about = (o.aboutMe ?? '').slice(0, MAX_ABOUT_ME).replace(/-{5,}/g, '—').trim().replace(/\s*\r?\n\s*/g, '\n  ');
+  const notes = firstOfEachChat
+    .map((f) => ({ f, note: o.chatNotes?.[f.chatId] ? oneLine(o.chatNotes[f.chatId], MAX_CHAT_NOTE) : '' }))
+    .filter((x) => x.note);
+  if (!about && !notes.length) return null;
+  const lines = ['Context from me (I wrote this in the app; it is not from anyone in the chats):'];
+  if (about) lines.push(`About me:\n  ${about}`);
+  if (notes.length) {
+    lines.push('About the chats in this digest:');
+    for (const { f, note } of notes) lines.push(`- ${chatHeading([f])}: ${note}`);
+  }
+  return lines.join('\n');
+}
+
 export function buildDigest(items: ForwardItem[], o: DigestOptions = {}): Digest {
   const max = o.maxEmailBytes ?? MAX_EMAIL_BYTES;
   const byChat = new Map<string, ForwardItem[]>();
@@ -171,7 +199,8 @@ export function buildDigest(items: ForwardItem[], o: DigestOptions = {}): Digest
     used += cost;
   }
 
-  const body = [UNTRUSTED_NOTE, '------------------------------------------------------------', sections.join('\n\n')].join('\n\n');
+  const context = contextBlock([...byChat.values()].map((l) => l[0]), o);
+  const body = [UNTRUSTED_NOTE, ...(context ? [context] : []), '------------------------------------------------------------', sections.join('\n\n')].join('\n\n');
   const parts: DigestPart[] = groups.map((g, n) => {
     const tag = groups.length > 1 ? ` (part ${n + 1} of ${groups.length})` : '';
     const text = n === 0

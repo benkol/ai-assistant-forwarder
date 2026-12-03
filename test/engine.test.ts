@@ -128,11 +128,39 @@ describe('engine end to end (fake WhatsApp, fake Gmail)', () => {
     const PN = '447700900555@s.whatsapp.net';
     env.socks[0].emit('messages.upsert', { type: 'notify', messages: [textMsg({ chat: LID, pushName: 'Bob', text: 'yo' })] });
     await new Promise((r) => setTimeout(r, 1100));
-    engine.setChat(LID, { selected: true });
+    engine.setChat(LID, { selected: true, note: 'My brother' });
     env.socks[0].emit('lid-mapping.update', { lid: LID, pn: PN });
     await new Promise((r) => setTimeout(r, 20));
     const chats = engine.getState().chats;
     expect(chats.find((c) => c.id === LID)).toBeUndefined();
     expect(chats.find((c) => c.id === PN)?.selected).toBe(true);
+    expect(chats.find((c) => c.id === PN)?.note).toBe('My brother');
+  });
+
+  it('sends my notes about me and the chat above the line, and keeps them when the chat list refreshes', async () => {
+    const { engine, env, mail } = await setup('grok');
+    engine.setChat(FAMILY, { selected: true, note: `  The family group  ${'x'.repeat(400)}` });
+    expect(engine.getState().chats.find((c) => c.id === FAMILY)?.note).toHaveLength(300);
+    engine.setChat(FAMILY, { note: '  The family group ' });
+    expect(engine.getState().chats.find((c) => c.id === FAMILY)?.note).toBe('The family group');
+    engine.updateSettings({ aboutMe: ' Two kids: Alex (9) and Maya (6). ' });
+    expect(engine.getState().settings.aboutMe).toBe('Two kids: Alex (9) and Maya (6).');
+
+    // A fresh chat list from WhatsApp must not wipe the note.
+    env.socks[0].groups = { [FAMILY]: { id: FAMILY, subject: 'Family Group (renamed)' } };
+    env.socks[0].emit('messages.upsert', { type: 'notify', messages: [textMsg({ chat: FAMILY, participant: '447700900123@s.whatsapp.net', pushName: 'Alice', text: 'Dinner at 7?' })] });
+    await new Promise((r) => setTimeout(r, 1100));
+    expect(engine.getState().chats.find((c) => c.id === FAMILY)?.note).toBe('The family group');
+
+    expect(await engine.deliverDigest()).toEqual({ sent: 1 });
+    const body = Buffer.from((mail.calls[0].body as string).replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))), 'latin1').toString('utf8');
+    const line = body.indexOf('-----');
+    expect(body.indexOf('Two kids: Alex (9) and Maya (6).')).toBeGreaterThan(-1);
+    expect(body.indexOf('Two kids')).toBeLessThan(line);
+    expect(body.indexOf(': The family group')).toBeLessThan(line);
+    expect(body.indexOf('Alice: Dinner at 7?')).toBeGreaterThan(line);
+
+    engine.setChat(FAMILY, { note: '   ' });
+    expect(engine.getState().chats.find((c) => c.id === FAMILY)?.note).toBeUndefined();
   });
 });

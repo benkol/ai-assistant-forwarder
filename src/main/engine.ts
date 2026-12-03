@@ -8,7 +8,7 @@ import type { ActivityEntry, AppState, ChatInfo, ForwardItem, HealthState, SendM
 import { DEFAULT_SETTINGS } from '../shared/types.js';
 import { ADAPTERS, adapterFor } from './adapters/index.js';
 import type { AdapterContext, AssistantAdapter } from './adapters/types.js';
-import { buildDigest } from './digest.js';
+import { buildDigest, MAX_ABOUT_ME, MAX_CHAT_NOTE, type DigestOptions } from './digest.js';
 import { emptyHealth, HealthMonitor, type AlertKind } from './health.js';
 import { nullLogger, type Logger } from './log.js';
 import { emptyQueue, MessageQueue, type QueueData } from './queue.js';
@@ -251,6 +251,7 @@ export class Engine extends EventEmitter {
         selected: !!(old.selected || cur?.selected),
         sendMode: cur?.sendMode && cur.sendMode !== 'off' ? cur.sendMode : old.sendMode,
         name: cur?.name ?? old.name,
+        note: cur?.note || old.note,
       };
       delete this.st.chats[lid];
       this.queue.renameChat(lid, pn);
@@ -318,7 +319,7 @@ export class Engine extends EventEmitter {
 
     this.delivering = true;
     try {
-      const digest = buildDigest(items, { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+      const digest = buildDigest(items, { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...this.digestContext() });
       await adapter.deliver(digest, this.ctx());
       this.queue.ack(digest.itemKeys);
       this.queueFile.save(this.queue.data);
@@ -345,7 +346,7 @@ export class Engine extends EventEmitter {
       { key: `test|${now}|2`, msgId: 't2', chatId: 'test@g.us', chatName: 'Test chat', chatKind: 'group', senderName: 'AI Assistant Forwarder', fromMe: false, timestamp: now, kind: 'location', location: { lat: 51.50072, lng: -0.12462, name: 'Example place' } },
     ];
     try {
-      await adapter.deliver(buildDigest(sample, { test: true }), this.ctx());
+      await adapter.deliver(buildDigest(sample, { test: true, ...this.digestContext() }), this.ctx());
       this.activity('test', `Sent a test to ${adapter.info.name}.`);
       return { ok: true };
     } catch (e) {
@@ -442,6 +443,7 @@ export class Engine extends EventEmitter {
     };
     this.settings.digestIntervalMin = Math.min(240, Math.max(1, Math.round(this.settings.digestIntervalMin || 5)));
     this.settings.sendAsMe.hourlyLimit = Math.min(100, Math.max(1, Math.round(this.settings.sendAsMe.hourlyLimit || 10)));
+    this.settings.aboutMe = (this.settings.aboutMe ?? '').trim().slice(0, MAX_ABOUT_ME);
     this.settingsFile.save(this.settings);
     if (before.digestIntervalMin !== this.settings.digestIntervalMin) this.scheduleDigest();
     if (before.assistantId !== this.settings.assistantId) this.pushConfig();
@@ -449,12 +451,24 @@ export class Engine extends EventEmitter {
     this.emit('state');
   }
 
-  setChat(id: string, patch: { selected?: boolean; sendMode?: SendMode }) {
+  setChat(id: string, patch: { selected?: boolean; sendMode?: SendMode; note?: string }) {
     const c = this.st.chats[id];
     if (!c) return;
-    Object.assign(c, patch);
-    this.pushConfig();
+    const { note, ...rest } = patch;
+    if (note !== undefined) {
+      const clean = note.trim().slice(0, MAX_CHAT_NOTE);
+      if (clean) c.note = clean; else delete c.note;
+    }
+    Object.assign(c, rest);
+    if (Object.keys(rest).length) this.pushConfig();
     this.changed();
+  }
+
+  /** The user's own notes for a digest: who they are, and what each chat is. */
+  private digestContext(): Pick<DigestOptions, 'aboutMe' | 'chatNotes'> {
+    const chatNotes: Record<string, string> = {};
+    for (const c of Object.values(this.st.chats)) if (c.note) chatNotes[c.id] = c.note;
+    return { aboutMe: this.settings.aboutMe, chatNotes };
   }
 
   async addByPhone(phone: string): Promise<{ ok: boolean; error?: string; id?: string }> {

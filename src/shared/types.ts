@@ -29,6 +29,8 @@ export interface Settings {
   alertsEmail: boolean;
   sendAsMe: { enabled: boolean; hourlyLimit: number };
   tidySentFolder: boolean;
+  /** Free text about the user (family, names, ages), sent above the line in every digest. */
+  aboutMe: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -45,6 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   alertsEmail: true,
   sendAsMe: { enabled: false, hourlyLimit: 10 },
   tidySentFolder: false,
+  aboutMe: '',
 };
 
 export interface ChatInfo {
@@ -56,6 +59,8 @@ export interface ChatInfo {
   selected: boolean;
   sendMode: SendMode;
   lastMessageAt?: number;
+  /** The user's own note on who this chat is, e.g. "My wife". Sent above the line in digests. */
+  note?: string;
 }
 
 export type MediaKind = 'image' | 'video' | 'audio' | 'voice' | 'document' | 'sticker';

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AppState, AssistantId } from '../shared/types';
 import { act, timeAgo, useRunner } from './api';
+import { AboutMe } from './screens/AboutMe';
 import { AssistantPicker } from './screens/AssistantPicker';
 import { ChatPicker } from './screens/ChatPicker';
 import { Connect } from './screens/Connect';
@@ -150,6 +151,7 @@ function AssistantTab({ s }: { s: AppState }) {
     <div className="stack">
       <div className="actions left"><button className="btn" onClick={() => setPicking(true)}>Switch assistant…</button></div>
       <Connect s={s} />
+      <AboutMe s={s} />
     </div>
   );
 }

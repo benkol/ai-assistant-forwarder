@@ -58,11 +58,11 @@ p { margin: 0 0 8px; line-height: 1.5; }
 .signed-in { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 
 /* Inputs */
-input[type=text], input[type=email], input[type=tel], input[type=number], input[type=search] {
+input[type=text], input[type=email], input[type=tel], input[type=number], input[type=search], textarea {
   font: inherit; padding: 9px 12px; border: 1px solid #C9D0D6; border-radius: 8px; background: #fff; min-width: 280px;
 }
 input.short { min-width: 0; width: 90px; }
-input:focus { outline: 3px solid #93C5FD; outline-offset: 0; border-color: #5B9BF0; }
+input:focus, textarea:focus { outline: 3px solid #93C5FD; outline-offset: 0; border-color: #5B9BF0; }
 input[aria-invalid=true] { border-color: var(--red); }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .label { font-weight: 600; }
@@ -154,6 +154,12 @@ details.help-details[open] { background: #FAFBFC; padding: 10px; border-radius: 
 .chat-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .chat-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-sub { color: var(--muted); font-size: 13px; }
+.chat-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; font-size: 13px; }
+.chat-note .note-text { color: var(--ink); overflow-wrap: anywhere; }
+.chat-note.editing input { flex: 1; min-width: 200px; padding: 6px 10px; }
+.btn.small { font-size: 13px; padding: 5px 12px; }
+.btn.link.small { padding: 0 2px; }
+textarea.about-me { width: 100%; box-sizing: border-box; resize: vertical; min-width: 0; line-height: 1.45; }
 .add-phone { display: flex; flex-direction: column; gap: 6px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
 .segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .segmented button { font: inherit; border: none; background: #fff; padding: 6px 12px; cursor: pointer; border-left: 1px solid var(--line); }

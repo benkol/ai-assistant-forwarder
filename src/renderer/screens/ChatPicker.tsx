@@ -5,6 +5,35 @@ import { Notice, Switch } from '../ui';
 
 type Filter = 'all' | 'group' | 'direct' | 'selected';
 
+/** The user's note on who a chat is. Sent to the assistant with every digest. */
+function ChatNote({ c }: { c: ChatInfo }) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(c.note ?? '');
+  if (!editing) {
+    return (
+      <span className="chat-note">
+        {c.note && <span className="note-text" dir="auto">📝 {c.note}</span>}
+        <button className="btn link small" onClick={() => { setText(c.note ?? ''); setEditing(true); }}>
+          {c.note ? 'Edit note' : 'Add a note for your assistant'}
+        </button>
+      </span>
+    );
+  }
+  const save = () => { void act('setChat', c.id, { note: text }); setEditing(false); };
+  return (
+    <form className="chat-note editing" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <input
+        type="text" dir="auto" autoFocus maxLength={300} value={text} onChange={(e) => setText(e.target.value)}
+        placeholder={c.kind === 'group' ? "What is this group? e.g. My son's class: the teacher posts updates" : 'Who is this? e.g. My wife'}
+        aria-label={`Note about ${c.name}`}
+        onKeyDown={(e) => { if (e.key === 'Escape') setEditing(false); }}
+      />
+      <button className="btn small" type="submit">Save</button>
+      <button className="btn link small" type="button" onClick={() => setEditing(false)}>Cancel</button>
+    </form>
+  );
+}
+
 export function ChatPicker({ s }: { s: AppState }) {
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -46,8 +75,9 @@ export function ChatPicker({ s }: { s: AppState }) {
           <li key={c.id} className={c.selected ? 'on' : ''}>
             <span className={`avatar ${c.kind}`} aria-hidden>{c.kind === 'group' ? '👥' : c.name.replace(/^\+/, '').slice(0, 1).toUpperCase()}</span>
             <span className="chat-text">
-              <span className="chat-name">{c.name}</span>
+              <span className="chat-name" dir="auto">{c.name}</span>
               <span className="chat-sub">{c.kind === 'group' ? 'Group' : c.phone ?? 'Person'}{c.lastMessageAt ? ` · last message ${timeAgo(c.lastMessageAt)}` : ''}</span>
+              {c.selected && <ChatNote c={c} />}
             </span>
             <Switch on={c.selected} onChange={(v) => toggle(c, v)} label={`Forward ${c.name}`} />
           </li>

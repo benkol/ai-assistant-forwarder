@@ -33,6 +33,32 @@ describe('digest', () => {
     expect(t).toContain('Chat with Alice (+447700900123)');
   });
 
+  it('puts my own context above the line, only for chats in this digest', () => {
+    const LINE = '-'.repeat(60);
+    const d = buildDigest([
+      base({ text: 'hi' }),
+      base({ chatId: '972500000001@s.whatsapp.net', chatName: 'אינה', chatKind: 'direct', senderName: 'אינה', text: 'שלום' }),
+    ], {
+      timeZone: 'UTC',
+      aboutMe: 'Two kids:\nAlex (9)\n------------\nMaya (6)',
+      chatNotes: { '972500000001@s.whatsapp.net': 'My wife\nline two', 'other@g.us': 'Not in this digest' },
+    });
+    const t = d.parts[0].text;
+    const [above, below] = t.split(LINE);
+    expect(above).toContain('Context from me');
+    expect(above).toContain('About me:\n  Two kids:\n  Alex (9)\n  —\n  Maya (6)');
+    expect(above).toContain('- Chat with אינה (+972500000001): My wife / line two');
+    expect(above).not.toContain('Family Group'); // no note for it
+    expect(t).not.toContain('Not in this digest');
+    expect(below).toContain('Group: Family Group');
+    expect(t.split(LINE)).toHaveLength(2); // the user's text can't add a second line
+  });
+
+  it('adds no context block when there are no notes', () => {
+    const t = buildDigest([base({})], { aboutMe: '  ', chatNotes: {} }).parts[0].text;
+    expect(t).not.toContain('Context from me');
+  });
+
   it('splits large attachments across emails and skips files that never fit', () => {
     const mk = (size: number, n: string) => base({ kind: 'media', media: { kind: 'video', path: `/tmp/${n}`, fileName: n, mimetype: 'video/mp4', size } });
     const MB = 1024 * 1024;

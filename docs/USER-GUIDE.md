@@ -106,6 +106,7 @@ Turn on the switch next to each chat or group you want your assistant to see. **
 - Use the search box to find a chat.
 - **Groups**, **Direct** and **Selected** narrow the list.
 - To add someone who isn't in the list yet, type their number (with the country code, like +44 or +1) under **Add a person by phone number**.
+- **Optional, but it helps:** under each chat you turned on, click **Add a note for your assistant** and say who it is, like *"My wife"* or *"My son's class group: the teacher posts updates for parents"*. Below the list, fill in **About you**: for example your kids' names and ages. See [Telling your assistant who's who](#telling-your-assistant-whos-who).
 
 Click **Continue**.
 
@@ -148,6 +149,15 @@ Right-click the icon for **Open dashboard**, **Pause forwarding**, **Send now** 
 Open the **Chats** tab and use the switches.
 
 ![Chats](images/10-chats.png)
+
+### Telling your assistant who's who
+
+Your assistant only sees chat names like *"Mom"* or *"Class 4B parents"*. A few words from you help it understand them:
+
+- **A note on a chat:** in the **Chats** tab, click **Add a note for your assistant** (or **Edit note**) under a chat that's turned on. For example: *"My wife"*, *"My parents and my sister"*, *"My son Noa's 4th-grade class. The teacher posts updates for parents"*.
+- **About you:** in the **Assistant** tab, fill in **About you** and click **Save**. For example: *"I'm married to Alex. Our kids are Noa (9, in 4th grade) and Ben (6, in kindergarten)."*
+
+These notes go to your assistant at the top of every digest, marked as written by you, so a change counts from the next digest. Each digest only includes the notes for the chats in it. Notes are kept on your computer and sent only to your assistant.
 
 ### Switching to a different assistant
 
