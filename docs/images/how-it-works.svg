@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 720 780" width="720" height="780" role="img" aria-labelledby="flow-title flow-desc">
+  <title id="flow-title">How AI Assistant Forwarder works</title>
+  <style>
+  .bg { fill: #fff; }
+
+  text { font-family: "Segoe UI", system-ui, sans-serif; fill: #1B1F24; }
+  .t { font-size: 16px; font-weight: 600; }
+  .s { font-size: 13px; fill: #5B6570; }
+  .tag { font-size: 13px; font-weight: 700; fill: #0B7A5C; letter-spacing: .02em; }
+  .box { fill: #fff; stroke: #C9D0D6; stroke-width: 1.5; }
+  .box.green { stroke: #0F9D76; stroke-width: 2; }
+  .pc { fill: #F1FAF6; stroke: #0F9D76; stroke-width: 1.5; stroke-dasharray: 6 5; }
+  .num { fill: #0F9D76; }
+  .num + text { fill: #fff; font-size: 14px; font-weight: 700; }
+  .you { fill: #EAF2FD; stroke: #9DBDEB; stroke-width: 1.5; }
+  .wire { fill: none; stroke: #0F9D76; stroke-width: 2.5; }
+  .wire.private { stroke: #AEB6BE; stroke-dasharray: 4 5; }
+  .wire.back { stroke: #3B7DD8; stroke-width: 2; stroke-dasharray: 7 6; }
+  .march { animation: march 1.2s linear infinite; }
+  @keyframes march { to { stroke-dashoffset: -26; } }
+  .clock-hand { transform-origin: 470px 381px; animation: tick 4s steps(12) infinite; }
+  @keyframes tick { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .dot, .pdot, .bdot { display: none; }
+    .march, .clock-hand { animation: none; }
+  }
+
+</style>
+  <rect class="bg" x="0" y="0" width="720" height="780" rx="12" />
+  <desc id="flow-desc">Messages go from WhatsApp on your phone to the app on your computer. The app keeps only the chats you chose, adds your notes, and every 5 minutes emails new messages from your Gmail to your AI assistant. You can then ask your assistant about them. Optionally, your assistant can send WhatsApp messages for you after you approve each one.</desc>
+
+  <!-- the app on the computer -->
+  <g>
+    <rect class="pc" x="40" y="118" width="600" height="332" rx="16" />
+    <text class="tag" x="62" y="144">💻 YOUR COMPUTER</text>
+    <text class="s" x="62" y="161">AI Assistant Forwarder</text>
+  </g>
+
+  <!-- wires (drawn first, so the moving dots pass behind the boxes) -->
+  <path id="main" class="wire" d="M340 76 V700" />
+  <path id="private" class="wire private" d="M490 197 H536" />
+  <path id="back" class="wire back march" d="M450 618 H676 V48 H450" />
+
+  <!-- moving messages -->
+  <g class="dots">
+    <circle class="dot" r="7" fill="#0F9D76" opacity="0"><animateMotion dur="6s" begin="0s" repeatCount="indefinite"><mpath xlink:href="#main" /></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.04;.94;1" dur="6s" begin="0s" repeatCount="indefinite" /></circle>
+    <circle class="dot" r="7" fill="#0F9D76" opacity="0"><animateMotion dur="6s" begin="2s" repeatCount="indefinite"><mpath xlink:href="#main" /></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.04;.94;1" dur="6s" begin="2s" repeatCount="indefinite" /></circle>
+    <circle class="dot" r="7" fill="#0F9D76" opacity="0"><animateMotion dur="6s" begin="4s" repeatCount="indefinite"><mpath xlink:href="#main" /></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.04;.94;1" dur="6s" begin="4s" repeatCount="indefinite" /></circle>
+    <circle class="pdot" r="6" fill="#AEB6BE" opacity="0"><animateMotion dur="3s" begin="1s" repeatCount="indefinite"><mpath xlink:href="#private" /></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.7;1" dur="3s" begin="1s" repeatCount="indefinite" /></circle>
+    <circle class="bdot" r="6" fill="#3B7DD8" opacity="0"><animateMotion dur="7s" begin="3s" repeatCount="indefinite"><mpath xlink:href="#back" /></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.05;.93;1" dur="7s" begin="3s" repeatCount="indefinite" /></circle>
+  </g>
+
+  <!-- 1. phone -->
+  <g>
+    <rect class="box green" x="220" y="16" width="240" height="60" rx="12" />
+    <text class="t" x="340" y="42" text-anchor="middle">📱 WhatsApp on your phone</text>
+    <text class="s" x="340" y="62" text-anchor="middle">linked once, like WhatsApp Web</text>
+  </g>
+
+  <g>
+    <rect class="box" x="190" y="166" width="300" height="62" rx="10" />
+    <circle class="num" cx="214" cy="197" r="13" /><text x="214" y="202" text-anchor="middle">1</text>
+    <text class="t" x="236" y="193">Keeps only the chats</text>
+    <text class="t" x="236" y="214">you turned on</text>
+    <text class="s" x="582" y="190" text-anchor="middle">other chats</text>
+    <text class="s" x="582" y="210" text-anchor="middle">stay private 🔒</text>
+  </g>
+  <g>
+    <rect class="box" x="190" y="258" width="300" height="62" rx="10" />
+    <circle class="num" cx="214" cy="289" r="13" /><text x="214" y="294" text-anchor="middle">2</text>
+    <text class="t" x="236" y="285">Adds your notes</text>
+    <text class="s" x="236" y="306">"My wife", "My son's class group"…</text>
+  </g>
+  <g>
+    <rect class="box" x="190" y="350" width="300" height="62" rx="10" />
+    <circle class="num" cx="214" cy="381" r="13" /><text x="214" y="386" text-anchor="middle">3</text>
+    <text class="t" x="236" y="377">Every 5 minutes, bundles</text>
+    <text class="t" x="236" y="398">new messages into one email</text>
+    <circle cx="470" cy="381" r="11" fill="#fff" stroke="#0F9D76" stroke-width="2" />
+    <line class="clock-hand" x1="470" y1="381" x2="470" y2="373" stroke="#0F9D76" stroke-width="2" stroke-linecap="round" />
+  </g>
+
+  <!-- gmail, assistant, you -->
+  <g>
+    <rect class="box green" x="220" y="490" width="240" height="60" rx="12" />
+    <text class="t" x="340" y="516" text-anchor="middle">✉️ Your Gmail</text>
+    <text class="s" x="340" y="536" text-anchor="middle">send-only access, can't read your inbox</text>
+  </g>
+  <g>
+    <rect class="box green" x="220" y="588" width="240" height="60" rx="12" />
+    <text class="t" x="340" y="614" text-anchor="middle">🤖 Your AI assistant</text>
+    <text class="s" x="340" y="634" text-anchor="middle">Instinct · Muse · Grok · Spark</text>
+  </g>
+  <g>
+    <rect class="you" x="130" y="700" width="420" height="62" rx="31" />
+    <text class="t" x="340" y="727" text-anchor="middle">🙋 You: "What did the class group</text>
+    <text class="t" x="340" y="748" text-anchor="middle">say about Friday's trip?"</text>
+  </g>
+
+  <!-- optional send-as-me path -->
+  <g>
+    <text class="s" transform="translate(700 333) rotate(90)" text-anchor="middle" style="fill:#3B7DD8">Optional, off by default: your assistant sends a WhatsApp for you, after you approve it</text>
+  </g>
+</svg>
