@@ -33,10 +33,15 @@ installConsoleScrubber(logger);
 process.on('uncaughtException', (e) => logger.error(`Uncaught: ${e.message}`));
 process.on('unhandledRejection', (e) => logger.error(`Unhandled: ${(e as Error)?.message ?? 'unknown'}`));
 
+// Electron's asynchronous safeStorage (Windows DPAPI). It also reads data the
+// older synchronous calls wrote, so existing logins keep working.
 const cipher: Cipher = {
-  available: () => safeStorage.isEncryptionAvailable(),
-  encrypt: (s) => safeStorage.encryptString(s),
-  decrypt: (b) => safeStorage.decryptString(b),
+  available: () => safeStorage.isAsyncEncryptionAvailable(),
+  encrypt: (s) => safeStorage.encryptStringAsync(s),
+  decrypt: async (b) => {
+    const r = await safeStorage.decryptStringAsync(b);
+    return { result: r.result, reencrypt: r.shouldReEncrypt };
+  },
 };
 
 function readOAuthConfig(): OAuthClientConfig {
@@ -206,7 +211,7 @@ function actions(): Record<string, Action> {
   };
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   engine = new Engine({
     dataDir: isDemo() ? path.join(app.getPath('userData'), 'demo') : app.getPath('userData'),
     cipher,
@@ -218,6 +223,8 @@ app.whenReady().then(() => {
     log: logger,
     version: app.getVersion(),
   });
+  // Decrypt the saved logins before the window can ask for anything.
+  await engine.init();
 
   const table = actions();
   ipcMain.handle('aaf:getState', () => engine.getState());
@@ -257,7 +264,7 @@ app.whenReady().then(() => {
   refreshTray();
   createWindow();
   applyLoginItem(engine.settings);
-  engine.start();
+  await engine.start();
   setupUpdater();
 }).catch((e) => logger.error(`Startup failed: ${(e as Error).message}`));
 

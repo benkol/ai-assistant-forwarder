@@ -87,14 +87,13 @@ export class OAuthManager {
     return this.cache;
   }
 
-  private save(t: Tokens | null) {
+  private save(t: Tokens | null): Promise<void> {
     this.cache = t;
-    if (t) this.secrets.set(SECRET, JSON.stringify(t));
-    else this.secrets.delete(SECRET);
+    return t ? this.secrets.set(SECRET, JSON.stringify(t)) : this.secrets.delete(SECRET);
   }
 
   signOut() {
-    this.save(null);
+    void this.save(null);
   }
 
   /** Opens the browser and waits for the user to finish signing in. */
@@ -171,7 +170,7 @@ export class OAuthManager {
       if (!t.scope.includes(GOOGLE_SEND)) throw new Error('Google didn\'t give permission to send email. Please sign in again and keep "Send email on your behalf" ticked.');
       if (extended && !t.scope.includes(GOOGLE_MODIFY)) throw new Error('Google didn\'t give permission to read your assistant\'s replies. Please sign in again and keep "Read, compose, and send emails" ticked.');
     }
-    this.save(t);
+    await this.save(t);
     return t;
   }
 
@@ -209,7 +208,9 @@ export class OAuthManager {
         expiresAt: Date.now() + (Number(tok.expires_in ?? 3600) - 60) * 1000,
         scope: tok.scope ?? t.scope,
       };
-      this.save(next);
+      // The new token is already in memory; failing to write it to disk only
+      // means one more refresh after a restart.
+      await this.save(next).catch(() => {});
       return next.accessToken;
     } catch (e) {
       if ((e as { code?: string }).code === 'invalid_grant') throw new NeedsSignIn('Your email sign-in expired. Please sign in again.');

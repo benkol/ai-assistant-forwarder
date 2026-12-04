@@ -158,7 +158,7 @@ describe('OAuth', () => {
   it('asks the user to sign in again when the refresh token is revoked', async () => {
     const f = fakeFetch({ 'POST oauth2.googleapis.com/token': () => ({ status: 400, json: { error: 'invalid_grant' } }) });
     const secrets = new SecretStore(tmp(), testCipher);
-    secrets.set('oauth', JSON.stringify({ provider: 'google', accessToken: 'old', refreshToken: 'RT', expiresAt: 0, scope: '', email: 'me@gmail.com' }));
+    await secrets.set('oauth', JSON.stringify({ provider: 'google', accessToken: 'old', refreshToken: 'RT', expiresAt: 0, scope: '', email: 'me@gmail.com' }));
     const o = new OAuthManager({ google: { clientId: 'CID' } }, secrets, () => {}, f.impl);
     await expect(o.accessToken()).rejects.toBeInstanceOf(NeedsSignIn);
   });

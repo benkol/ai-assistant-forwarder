@@ -46,7 +46,7 @@ afterEach(async () => { for (const e of engines.splice(0)) await e.stop(); });
 async function setup(assistant: 'grok' | 'instinct') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aaf-engine-'));
   const secrets = new SecretStore(path.join(dir, 'secrets'), testCipher);
-  secrets.set('oauth', JSON.stringify({ provider: 'google', accessToken: 'AT', refreshToken: 'RT', expiresAt: Date.now() + 3600e3, scope: 'gmail.send https://www.googleapis.com/auth/gmail.modify', email: 'me@gmail.com' }));
+  await secrets.set('oauth', JSON.stringify({ provider: 'google', accessToken: 'AT', refreshToken: 'RT', expiresAt: Date.now() + 3600e3, scope: 'gmail.send https://www.googleapis.com/auth/gmail.modify', email: 'me@gmail.com' }));
   const env = makeFakeEnv();
   const mail = fakeFetch({ 'POST /upload/gmail/v1/users/me/messages/send': () => ({ json: { id: 'G1' } }) });
   const notes: string[] = [];
@@ -55,6 +55,7 @@ async function setup(assistant: 'grok' | 'instinct') {
     openExternal: () => {}, desktopNotify: (t) => notes.push(t), spawnWorker: inProcessWorker(env), fetchImpl: mail.impl,
   });
   engines.push(engine);
+  await engine.init();
   engine.updateSettings({
     setupComplete: true, setupStep: 'done', assistantId: assistant,
     assistantFields: { address: assistant === 'grok' ? 'bot@mail.grokbot.com' : 'me@mail.instinct.com' },

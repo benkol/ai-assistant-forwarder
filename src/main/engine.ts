@@ -99,7 +99,8 @@ export class Engine extends EventEmitter {
       now: this.now,
     });
     // The worker is not running yet; never trust the saved "connected".
-    this.st.health.link = this.secrets.get(WA_SECRET) ? 'connecting' : 'unlinked';
+    // init() sets the real value once the saved logins are decrypted.
+    this.st.health.link = 'connecting';
     // Time while the app was not running is not an outage it could have reported;
     // start the 30-minute clock now (an outage already reported stays reported).
     if (!this.st.health.outageReported) this.st.health.downSince = this.now();
@@ -122,7 +123,19 @@ export class Engine extends EventEmitter {
 
   // ---------- lifecycle ----------
 
-  start() {
+  private initDone: Promise<void> | null = null;
+
+  /** Decrypts the saved logins. Call (and await) before anything else. */
+  init(): Promise<void> {
+    this.initDone ??= this.secrets.load().then(() => {
+      this.st.health.link = this.secrets.get(WA_SECRET) ? 'connecting' : 'unlinked';
+      this.emit('state');
+    });
+    return this.initDone;
+  }
+
+  async start() {
+    await this.init();
     this.cleanMediaCache();
     if (this.secrets.get(WA_SECRET)) void this.startWhatsApp();
     this.scheduleDigest();
@@ -138,6 +151,7 @@ export class Engine extends EventEmitter {
     for (const t of [this.tickTimer, this.pollTimer]) if (t) clearInterval(t);
     this.flush();
     await this.wa.shutdown();
+    await this.secrets.flush();
   }
 
   flush() {
@@ -184,7 +198,7 @@ export class Engine extends EventEmitter {
 
   async unlinkWhatsApp() {
     try { await this.wa.request({ method: 'unlink' }, 15_000); } catch { /* worker may be down */ }
-    this.secrets.delete(WA_SECRET);
+    void this.secrets.delete(WA_SECRET);
     this.st.me = null;
     await this.health.setLink('unlinked');
     this.changed();
@@ -212,11 +226,11 @@ export class Engine extends EventEmitter {
         this.changed();
         return;
       case 'unlinked':
-        this.secrets.delete(WA_SECRET);
+        void this.secrets.delete(WA_SECRET);
         this.activity('alert', 'WhatsApp was unlinked from this computer.');
         return;
       case 'auth-save':
-        try { this.secrets.set(WA_SECRET, e.data); } catch (err) { this.log.error(`Could not save the WhatsApp login: ${(err as Error).message}`); }
+        this.secrets.set(WA_SECRET, e.data).catch((err) => this.log.error(`Could not save the WhatsApp login: ${(err as Error).message}`));
         return;
       case 'alias':
         this.onAlias(e.lid, e.pn);

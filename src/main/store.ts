@@ -8,9 +8,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export interface Cipher {
-  available(): boolean;
-  encrypt(plain: string): Buffer;
-  decrypt(data: Buffer): string;
+  available(): Promise<boolean>;
+  encrypt(plain: string): Promise<Buffer>;
+  /** `reencrypt`: the data should be saved again, encrypted with a newer key. */
+  decrypt(data: Buffer): Promise<{ result: string; reencrypt?: boolean }>;
 }
 
 export function writeFileAtomic(file: string, data: string | Buffer) {
@@ -52,7 +53,17 @@ export class JsonFile<T> {
   }
 }
 
+/**
+ * Encrypted secrets. Encryption is asynchronous, so `load()` decrypts every
+ * secret once at startup and `get()` reads from memory. `set()` and `delete()`
+ * change memory at once and write to disk in order, in the background;
+ * `flush()` waits for those writes (call it before quitting).
+ */
 export class SecretStore {
+  private cache = new Map<string, string>();
+  private loaded = false;
+  private writes: Promise<void> = Promise.resolve();
+
   constructor(private dir: string, private cipher: Cipher) {
     fs.mkdirSync(dir, { recursive: true });
   }
@@ -61,31 +72,66 @@ export class SecretStore {
     return path.join(this.dir, `${name}.bin`);
   }
 
-  get(name: string): string | null {
-    try {
-      return this.cipher.decrypt(fs.readFileSync(this.file(name)));
-    } catch {
-      return null;
+  async load() {
+    if (this.loaded) return;
+    let names: string[] = [];
+    try { names = fs.readdirSync(this.dir).filter((f) => f.endsWith('.bin')).map((f) => f.slice(0, -4)); } catch { /* no folder yet */ }
+    for (const name of names) {
+      if (this.cache.has(name)) continue; // set() before load() wins
+      try {
+        const { result, reencrypt } = await this.cipher.decrypt(fs.readFileSync(this.file(name)));
+        this.cache.set(name, result);
+        if (reencrypt) void this.set(name, result).catch(() => {});
+      } catch { /* unreadable, e.g. from another Windows account: treat as missing */ }
     }
+    this.loaded = true;
   }
 
-  set(name: string, value: string) {
-    if (!this.cipher.available()) throw new Error('Windows secure storage is not available');
-    writeFileAtomic(this.file(name), this.cipher.encrypt(value));
+  get(name: string): string | null {
+    if (!this.loaded && !this.cache.has(name) && fs.existsSync(this.file(name))) {
+      throw new Error(`Secret "${name}" was read before load()`);
+    }
+    return this.cache.get(name) ?? null;
   }
 
-  delete(name: string) {
-    try { fs.unlinkSync(this.file(name)); } catch { /* already gone */ }
+  /** Resolves once the secret is on disk; rejects if it could not be encrypted. */
+  set(name: string, value: string): Promise<void> {
+    this.cache.set(name, value);
+    return this.queue(async () => {
+      if (this.cache.get(name) !== value) return; // a newer set() or delete() replaced it
+      if (!(await this.cipher.available())) throw new Error('Windows secure storage is not available');
+      const data = await this.cipher.encrypt(value);
+      if (this.cache.get(name) === value) writeFileAtomic(this.file(name), data);
+    });
+  }
+
+  delete(name: string): Promise<void> {
+    this.cache.delete(name);
+    return this.queue(async () => {
+      if (this.cache.has(name)) return;
+      try { fs.unlinkSync(this.file(name)); } catch { /* already gone */ }
+    });
+  }
+
+  /** Waits for every pending write. */
+  flush(): Promise<void> {
+    return this.writes;
+  }
+
+  private queue(job: () => Promise<void>): Promise<void> {
+    const p = this.writes.then(job);
+    this.writes = p.catch(() => {});
+    return p;
   }
 }
 
 /** For tests only: "encryption" that just tags the data. */
 export const testCipher: Cipher = {
-  available: () => true,
-  encrypt: (s) => Buffer.from(`TEST:${s}`, 'utf8'),
-  decrypt: (b) => {
+  available: async () => true,
+  encrypt: async (s) => Buffer.from(`TEST:${s}`, 'utf8'),
+  decrypt: async (b) => {
     const s = b.toString('utf8');
     if (!s.startsWith('TEST:')) throw new Error('bad blob');
-    return s.slice(5);
+    return { result: s.slice(5) };
   },
 };
