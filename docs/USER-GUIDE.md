@@ -2,6 +2,8 @@
 
 AI Assistant Forwarder sends messages from the WhatsApp chats you choose to your personal AI assistant. Your assistant then knows what's going on and can help you, for example: *"What did the family group decide about Sunday?"*
 
+<p align="center"><img src="images/how-it-works.svg" width="520" alt="How it works: WhatsApp on your phone sends messages to the app on your computer, which keeps only the chats you turned on, adds your notes, and every 5 minutes emails new messages from your Gmail to your AI assistant. Then you can ask your assistant about them. Optionally, the assistant can send a WhatsApp for you after you approve it."></p>
+
 You need:
 - A Windows computer that is switched on most of the day (the app works while the computer is on).
 - WhatsApp on your phone.
