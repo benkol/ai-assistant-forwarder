@@ -1,6 +1,6 @@
 {
   "name": "ai-assistant-forwarder",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Forwards the WhatsApp chats you pick to your personal AI assistant.",
   "main": "dist/main.mjs",
   "scripts": {
