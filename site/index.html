@@ -43,7 +43,7 @@
   @keyframes drift { to { transform: translate(60px, 40px) scale(1.08); } }
   .nav { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: #fff; text-decoration: none; }
-  .brand .mark { width: 34px; height: 34px; border-radius: 9px; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); }
+  .brand .mark { width: 34px; height: auto; filter: drop-shadow(0 2px 6px rgba(3, 40, 31, .25)); }
   .nav nav a { color: rgba(255, 255, 255, .9); text-decoration: none; margin-left: 22px; font-size: 15px; }
   .nav nav a:hover { color: #fff; text-decoration: underline; }
   .hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; padding: 64px 0 0; }
@@ -156,7 +156,7 @@
 <header class="hero">
   <div class="wrap">
     <div class="nav">
-      <a class="brand" href="#"><img class="mark" src="images/icon.png" width="34" height="34" alt=""> AI Assistant Forwarder</a>
+      <a class="brand" href="#"><img class="mark" src="images/logo-white.svg" width="34" height="31" alt=""> AI Assistant Forwarder</a>
       <nav><a href="#how">How it works</a><a href="#start">Get started</a><a href="privacy.html">Privacy</a></nav>
     </div>
     <div class="hero-grid">

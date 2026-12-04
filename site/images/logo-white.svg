@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.52 -0.44 1.04 0.96" width="104" height="96">
+  <!-- Same shapes as scripts/png.mjs drawMark: a speech bubble with an arrow cut out, in white, without the circle. -->
+  <defs>
+    <mask id="cut">
+      <rect x="-1" y="-1" width="2" height="2" fill="#fff" />
+      <rect x="-0.28" y="-0.15" width="0.4" height="0.12" fill="#000" />
+      <polygon points="0.08,-0.306 0.32,-0.09 0.08,0.126" fill="#000" />
+    </mask>
+  </defs>
+  <g fill="#fff" mask="url(#cut)">
+    <rect x="-0.5" y="-0.42" width="1" height="0.64" rx="0.12" />
+    <polygon points="-0.38,0.2 -0.1,0.2 -0.1,0.5 -0.11,0.5" />
+  </g>
+</svg>
