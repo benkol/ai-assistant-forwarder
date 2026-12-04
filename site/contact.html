@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact – AI Assistant Forwarder</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="images/icon.png" type="image/png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="nav">
+      <a class="brand" href="./"><img src="images/logo-white.svg" width="34" height="31" alt=""> AI Assistant Forwarder</a>
+      <nav><a href="./#faq">FAQ</a><a href="https://github.com/benkol/ai-assistant-forwarder">GitHub</a><a href="./">Home</a></nav>
+    </div>
+    <h1>Get in touch</h1>
+    <p class="lead">A question, an idea or something not working? Send a message.</p>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <article class="doc">
+<p>Before writing, the <a href="./#faq">FAQ</a> and the <a href="https://github.com/benkol/ai-assistant-forwarder/blob/main/docs/USER-GUIDE.md">user guide</a> answer the most common questions.</p>
+<form class="contact" name="contact" method="POST" action="/thanks.html" data-netlify="true" netlify-honeypot="company">
+  <input type="hidden" name="form-name" value="contact">
+  <p class="hp"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off"></label></p>
+  <label><span>Your name <span class="opt">(optional)</span></span><input name="name" autocomplete="name" maxlength="100" dir="auto"></label>
+  <label><span>Your email <span class="opt">(for the reply)</span></span><input type="email" name="email" required autocomplete="email" maxlength="200"></label>
+  <label><span>Message</span><textarea name="message" required rows="7" maxlength="5000" dir="auto"></textarea></label>
+  <button type="submit">Send message</button>
+  <p class="small">Your message is stored by Netlify, which hosts this website, and is used only to answer you. Please don't include passwords or codes. More in the <a href="privacy.html">privacy policy</a>.</p>
+</form>
+    </article>
+  </div>
+</main>
+<footer><a href="./">Home</a> · <a href="privacy.html">Privacy policy</a> · <a href="https://github.com/benkol/ai-assistant-forwarder/blob/main/docs/USER-GUIDE.md">User guide</a> · <a href="https://github.com/benkol/ai-assistant-forwarder">GitHub</a></footer>
+</body>
+</html>

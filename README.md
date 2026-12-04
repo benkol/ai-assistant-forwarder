@@ -1,5 +1,7 @@
 # AI Assistant Forwarder: maintainer README
 
+**Website and download: [forwarder.benkol.com](https://forwarder.benkol.com/)**
+
 A Windows desktop app (Electron) that forwards selected WhatsApp chats to the user's personal AI assistant, and can send WhatsApp messages on the user's behalf with safeguards. End users read [docs/USER-GUIDE.md](docs/USER-GUIDE.md); this file is for building, releasing and updating.
 
 <p align="center"><img src="docs/images/how-it-works.svg" width="560" alt="How it works: WhatsApp on your phone sends messages to the app on your computer, which keeps only the chats you turned on, adds your notes, and every 5 minutes emails new messages from your Gmail to your AI assistant. Optionally, the assistant can send a WhatsApp for you after you approve it."></p>
@@ -10,7 +12,7 @@ The user guide shows the same chart (this SVG). The homepage, [forwarder.benkol.
 
 ```powershell
 npm install
-npm test                 # 46 tests: fake WhatsApp socket, fake Gmail/Outlook servers
+npm test                 # 50 tests: fake WhatsApp socket, fake Gmail/Outlook servers
 npm start                # run from source (real WhatsApp and email!)
 $env:AAF_DEMO = "1"; npm start   # demo mode: simulated WhatsApp + email, nothing leaves the PC
 npm run dist             # build release\AI-Assistant-Forwarder-Setup-<version>.exe
