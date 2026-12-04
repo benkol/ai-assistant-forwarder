@@ -4,7 +4,7 @@ A Windows desktop app (Electron) that forwards selected WhatsApp chats to the us
 
 <p align="center"><img src="docs/images/how-it-works.svg" width="560" alt="How it works: WhatsApp on your phone sends messages to the app on your computer, which keeps only the chats you turned on, adds your notes, and every 5 minutes emails new messages from your Gmail to your AI assistant. Optionally, the assistant can send a WhatsApp for you after you approve it."></p>
 
-The same chart is on [forwarder.benkol.com](https://forwarder.benkol.com/) (`site/index.html`) and in the user guide (this SVG). If you change one, change the other.
+The user guide shows the same chart (this SVG). The homepage, [forwarder.benkol.com](https://forwarder.benkol.com/) (`site/index.html`), has a simpler horizontal version without Send as me. If the flow changes, update all three.
 
 ## Quick start
 
