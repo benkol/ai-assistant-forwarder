@@ -76,6 +76,19 @@
   .tick li { padding-left: 30px; position: relative; margin: 8px 0; }
   .tick li::before { content: "✓"; position: absolute; left: 0; top: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--green); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; margin-top: 3px; }
 
+  /* FAQ */
+  .faq { max-width: 780px; margin: 36px auto 0; }
+  .faq details { border: 1px solid var(--line); border-radius: 14px; background: #fff; margin: 12px 0; transition: box-shadow .2s ease, border-color .2s ease; }
+  .faq details[open] { border-color: #BFE5D7; box-shadow: 0 12px 28px rgba(16, 40, 32, .07); }
+  .faq summary { cursor: pointer; list-style: none; padding: 18px 56px 18px 22px; font-weight: 650; font-size: 18px; position: relative; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 50%;
+    background: #E7F7F1; color: var(--green-dark); display: grid; place-items: center; font-size: 20px; font-weight: 600; transition: transform .2s ease; }
+  .faq details[open] summary::after { content: "−"; }
+  .faq .a { padding: 0 22px 18px; color: #3D4650; }
+  .faq .a p { margin: 0 0 .7em; }
+  .faq .a ul { margin: 0 0 .7em; padding-left: 1.2em; }
+
   /* steps */
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin: 40px 0 28px; counter-reset: s; }
   .step-card { background: var(--soft); border-radius: 16px; padding: 24px; position: relative; }
@@ -151,7 +164,7 @@
   <div class="wrap">
     <div class="nav">
       <a class="brand" href="#"><img class="mark" src="images/logo-white.svg" width="34" height="31" alt=""> AI Assistant Forwarder</a>
-      <nav><a href="#how">How it works</a><a href="#start">Get started</a><a href="privacy.html">Privacy</a></nav>
+      <nav><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="#start">Get started</a><a href="privacy.html">Privacy</a></nav>
     </div>
     <div class="hero-text">
       <h1>Your AI assistant, in the loop on WhatsApp.</h1>
@@ -241,6 +254,60 @@
       <li style="--i:4"><div class="ic" aria-hidden="true">💬</div><div><h3>You just ask</h3><p>"What time does the school trip leave?"</p></div></li>
     </ol>
     <p class="hflow-note">🔒 Chats you didn't switch on are never sent anywhere.</p>
+  </div>
+</section>
+
+<section id="faq" class="tour" style="padding-bottom:56px">
+  <div class="wrap">
+    <div class="center">
+      <div class="kicker">Questions</div>
+      <h2>Good to know</h2>
+    </div>
+    <div class="faq">
+      <details open>
+        <summary>Is it safe?</summary>
+        <div class="a">
+          <p>It's designed so your messages only go where you send them:</p>
+          <ul>
+            <li>The app runs on your own computer. There's no server in between, and the people who made it never see your messages.</li>
+            <li>Only the chats you switch on are forwarded, and only to your assistant.</li>
+            <li>Your WhatsApp link and email sign-in are stored encrypted, protected by your Windows account.</li>
+            <li>By default it can only <em>send</em> email from your Gmail. It can't read your inbox.</li>
+          </ul>
+          <p>The code is open on <a href="https://github.com/benkol/ai-assistant-forwarder">GitHub</a>, and the <a href="privacy.html">privacy policy</a> has the details.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Does my phone need to stay on?</summary>
+        <div class="a">
+          <p>No. Once linked, the app works on its own, just like WhatsApp on a computer. Open WhatsApp on your phone at least every couple of weeks, because WhatsApp signs out linked devices when the phone has been offline for about 14 days.</p>
+          <p>It's your <strong>computer</strong> that needs to be on. If it's off or asleep, the app catches up on new messages when it's back, as long as that's within 24 hours.</p>
+        </div>
+      </details>
+      <details>
+        <summary>What does my assistant see?</summary>
+        <div class="a">
+          <p>Only new messages from the chats you switched on: who wrote each one and when, replies, photos and files, locations and polls. Plus the notes you added, like "my wife" or your kids' names.</p>
+          <p>It never sees your other chats, status updates, channels, or your "Message yourself" chat.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Can my assistant send WhatsApp messages as me?</summary>
+        <div class="a"><p>Only if you turn on <strong>Send as me</strong>, which is off to start with. You choose which chats it may write to, and by default you approve every message before it goes out.</p></div>
+      </details>
+      <details>
+        <summary>Does it cost anything?</summary>
+        <div class="a"><p>The app is free. You need your own account with one of the assistants, and some of them need a paid plan for email (Meta Muse, for example).</p></div>
+      </details>
+      <details>
+        <summary>Why does Windows or Google show a warning?</summary>
+        <div class="a"><p>The app is shared privately among friends and family, so it isn't registered with Microsoft and hasn't been through Google's paid review. Windows says "Windows protected your PC" once, the first time you open the download, and Google says "Google hasn't verified this app" when you sign in. The <a href="https://github.com/benkol/ai-assistant-forwarder/blob/main/docs/USER-GUIDE.md">user guide</a> shows exactly what to click.</p></div>
+      </details>
+      <details>
+        <summary>How do I stop it?</summary>
+        <div class="a"><p>Pause forwarding or switch chats off in the app at any time. To remove it completely, uninstall it from Windows Settings and remove it from <strong>Linked devices</strong> in WhatsApp on your phone.</p></div>
+      </details>
+    </div>
   </div>
 </section>
 
