@@ -11,6 +11,36 @@
   .btn { display: inline-block; background: #0F9D76; color: #fff; padding: 12px 22px; border-radius: 8px; text-decoration: none; font-weight: 600; }
   .note { background: #EAF2FD; padding: 12px 16px; border-radius: 8px; }
   a { color: #0B7A5C; }
+
+  /* How it works: animated flowchart */
+  .flow { margin: 1.2em 0 .4em; }
+  .flow svg { width: 100%; height: auto; display: block; }
+  .flow text { font-family: "Segoe UI", system-ui, sans-serif; fill: #1B1F24; }
+  .flow .t { font-size: 16px; font-weight: 600; }
+  .flow .s { font-size: 13px; fill: #5B6570; }
+  .flow .tag { font-size: 13px; font-weight: 700; fill: #0B7A5C; letter-spacing: .02em; }
+  .flow .box { fill: #fff; stroke: #C9D0D6; stroke-width: 1.5; }
+  .flow .box.green { stroke: #0F9D76; stroke-width: 2; }
+  .flow .pc { fill: #F1FAF6; stroke: #0F9D76; stroke-width: 1.5; stroke-dasharray: 6 5; }
+  .flow .num { fill: #0F9D76; }
+  .flow .num + text { fill: #fff; font-size: 14px; font-weight: 700; }
+  .flow .you { fill: #EAF2FD; stroke: #9DBDEB; stroke-width: 1.5; }
+  .flow .wire { fill: none; stroke: #0F9D76; stroke-width: 2.5; }
+  .flow .wire.private { stroke: #AEB6BE; stroke-dasharray: 4 5; }
+  .flow .wire.back { stroke: #3B7DD8; stroke-width: 2; stroke-dasharray: 7 6; }
+  .flow .march { animation: march 1.2s linear infinite; }
+  @keyframes march { to { stroke-dashoffset: -26; } }
+  .flow .step { opacity: 0; transform: translateY(10px); transition: opacity .6s ease, transform .6s ease; transform-box: fill-box; }
+  .flow.play .step { opacity: 1; transform: none; }
+  .flow .clock-hand { transform-origin: 470px 381px; animation: tick 4s steps(12) infinite; }
+  @keyframes tick { to { transform: rotate(360deg); } }
+  .flow-steps { color: #3D4650; padding-left: 1.3em; }
+  .flow-steps li { margin: .3em 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .flow .dot, .flow .pdot, .flow .bdot { display: none; }
+    .flow .march, .flow .clock-hand { animation: none; }
+    .flow .step { opacity: 1; transform: none; transition: none; }
+  }
 </style>
 </head>
 <body>
@@ -22,6 +52,102 @@
 <div class="note">
   <p><strong>First time you open the download</strong>, Windows may say "Windows protected your PC". The app is shared privately, so it isn't registered with Microsoft. Click <strong>More info</strong>, then <strong>Run anyway</strong>. You only see this once.</p>
 </div>
+
+<h2>How it works</h2>
+<figure class="flow" id="flow">
+<svg viewBox="0 0 720 780" role="img" aria-labelledby="flow-title flow-desc">
+  <title id="flow-title">How AI Assistant Forwarder works</title>
+  <desc id="flow-desc">Messages go from WhatsApp on your phone to the app on your computer. The app keeps only the chats you chose, adds your notes, and every 5 minutes emails new messages from your Gmail to your AI assistant. You can then ask your assistant about them. Optionally, your assistant can send WhatsApp messages for you after you approve each one.</desc>
+
+  <!-- the app on the computer -->
+  <g class="step" style="transition-delay:.25s">
+    <rect class="pc" x="40" y="118" width="600" height="332" rx="16" />
+    <text class="tag" x="62" y="144">💻 YOUR COMPUTER</text>
+    <text class="s" x="62" y="161">AI Assistant Forwarder</text>
+  </g>
+
+  <!-- wires (drawn first, so the moving dots pass behind the boxes) -->
+  <path id="main" class="wire step" style="transition-delay:.1s" d="M340 76 V700" />
+  <path id="private" class="wire private step" style="transition-delay:.6s" d="M490 197 H536" />
+  <path id="back" class="wire back march step" style="transition-delay:2s" d="M450 618 H676 V48 H450" />
+
+  <!-- moving messages -->
+  <g class="dots">
+    <circle class="dot" r="7" fill="#0F9D76" opacity="0"><animateMotion dur="6s" begin="0s" repeatCount="indefinite"><mpath href="#main" /></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.04;.94;1" dur="6s" begin="0s" repeatCount="indefinite" /></circle>
+    <circle class="dot" r="7" fill="#0F9D76" opacity="0"><animateMotion dur="6s" begin="2s" repeatCount="indefinite"><mpath href="#main" /></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.04;.94;1" dur="6s" begin="2s" repeatCount="indefinite" /></circle>
+    <circle class="dot" r="7" fill="#0F9D76" opacity="0"><animateMotion dur="6s" begin="4s" repeatCount="indefinite"><mpath href="#main" /></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.04;.94;1" dur="6s" begin="4s" repeatCount="indefinite" /></circle>
+    <circle class="pdot" r="6" fill="#AEB6BE" opacity="0"><animateMotion dur="3s" begin="1s" repeatCount="indefinite"><mpath href="#private" /></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.7;1" dur="3s" begin="1s" repeatCount="indefinite" /></circle>
+    <circle class="bdot" r="6" fill="#3B7DD8" opacity="0"><animateMotion dur="7s" begin="3s" repeatCount="indefinite"><mpath href="#back" /></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.05;.93;1" dur="7s" begin="3s" repeatCount="indefinite" /></circle>
+  </g>
+
+  <!-- 1. phone -->
+  <g class="step" style="transition-delay:0s">
+    <rect class="box green" x="220" y="16" width="240" height="60" rx="12" />
+    <text class="t" x="340" y="42" text-anchor="middle">📱 WhatsApp on your phone</text>
+    <text class="s" x="340" y="62" text-anchor="middle">linked once, like WhatsApp Web</text>
+  </g>
+
+  <g class="step" style="transition-delay:.5s">
+    <rect class="box" x="190" y="166" width="300" height="62" rx="10" />
+    <circle class="num" cx="214" cy="197" r="13" /><text x="214" y="202" text-anchor="middle">1</text>
+    <text class="t" x="236" y="193">Keeps only the chats</text>
+    <text class="t" x="236" y="214">you turned on</text>
+    <text class="s" x="582" y="190" text-anchor="middle">other chats</text>
+    <text class="s" x="582" y="210" text-anchor="middle">stay private 🔒</text>
+  </g>
+  <g class="step" style="transition-delay:.75s">
+    <rect class="box" x="190" y="258" width="300" height="62" rx="10" />
+    <circle class="num" cx="214" cy="289" r="13" /><text x="214" y="294" text-anchor="middle">2</text>
+    <text class="t" x="236" y="285">Adds your notes</text>
+    <text class="s" x="236" y="306">"My wife", "My son's class group"…</text>
+  </g>
+  <g class="step" style="transition-delay:1s">
+    <rect class="box" x="190" y="350" width="300" height="62" rx="10" />
+    <circle class="num" cx="214" cy="381" r="13" /><text x="214" y="386" text-anchor="middle">3</text>
+    <text class="t" x="236" y="377">Every 5 minutes, bundles</text>
+    <text class="t" x="236" y="398">new messages into one email</text>
+    <circle cx="470" cy="381" r="11" fill="#fff" stroke="#0F9D76" stroke-width="2" />
+    <line class="clock-hand" x1="470" y1="381" x2="470" y2="373" stroke="#0F9D76" stroke-width="2" stroke-linecap="round" />
+  </g>
+
+  <!-- gmail, assistant, you -->
+  <g class="step" style="transition-delay:1.25s">
+    <rect class="box green" x="220" y="490" width="240" height="60" rx="12" />
+    <text class="t" x="340" y="516" text-anchor="middle">✉️ Your Gmail</text>
+    <text class="s" x="340" y="536" text-anchor="middle">send-only access, can't read your inbox</text>
+  </g>
+  <g class="step" style="transition-delay:1.5s">
+    <rect class="box green" x="220" y="588" width="240" height="60" rx="12" />
+    <text class="t" x="340" y="614" text-anchor="middle">🤖 Your AI assistant</text>
+    <text class="s" x="340" y="634" text-anchor="middle">Instinct · Muse · Grok · Spark</text>
+  </g>
+  <g class="step" style="transition-delay:1.75s">
+    <rect class="you" x="130" y="700" width="420" height="62" rx="31" />
+    <text class="t" x="340" y="727" text-anchor="middle">🙋 You: "What did the class group</text>
+    <text class="t" x="340" y="748" text-anchor="middle">say about Friday's trip?"</text>
+  </g>
+
+  <!-- optional send-as-me path -->
+  <g class="step" style="transition-delay:2s">
+    <text class="s" transform="translate(700 333) rotate(90)" text-anchor="middle" style="fill:#3B7DD8">Optional, off by default: your assistant sends a WhatsApp for you, after you approve it</text>
+  </g>
+</svg>
+</figure>
+<ol class="flow-steps">
+  <li>You link WhatsApp to the app once, by scanning a code with your phone.</li>
+  <li>The app keeps only the chats you turned on, adds your notes about who's who, and every 5 minutes emails the new messages from your own Gmail to your assistant.</li>
+  <li>Your assistant now knows what's going on, so you can just ask it.</li>
+  <li>Optional, and off until you turn it on: your assistant can send a WhatsApp message for you, only to chats you allow and, by default, only after you approve it.</li>
+</ol>
+<script>
+  (function () {
+    var f = document.getElementById('flow');
+    if (!('IntersectionObserver' in window)) { f.classList.add('play'); return; }
+    new IntersectionObserver(function (es, o) {
+      es.forEach(function (e) { if (e.isIntersecting) { f.classList.add('play'); o.disconnect(); } });
+    }, { threshold: 0.2 }).observe(f);
+  })();
+</script>
 
 <h2>What it does</h2>
 <ul>
