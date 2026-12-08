@@ -21,6 +21,8 @@ export interface SockLike {
   onWhatsApp(...jids: string[]): Promise<{ jid: string; exists: boolean }[] | undefined>;
   logout(): Promise<void>;
   end(err?: Error): void;
+  /** Asks WhatsApp for an 8-character code to type on the phone, instead of scanning a QR code. */
+  requestPairingCode?(phoneNumber: string): Promise<string>;
   updateMediaMessage?: (m: any) => Promise<any>;
 }
 
@@ -61,6 +63,9 @@ export class WaCore {
   private sentByUs = new Set<string>();
   private attempt = 0;
   private qrConnections = 0;
+  /** Digits of the phone number to link with a code instead of a QR, or null for QR. */
+  private pairPhone: string | null = null;
+  private pairRequestedGen = -1;
   private stopped = true;
   private generation = 0;
   private reconnectTimer: unknown = null;
@@ -86,7 +91,29 @@ export class WaCore {
     this.stopped = false;
     this.attempt = 0;
     this.qrConnections = 0;
+    this.pairPhone = null;
     await this.connect();
+  }
+
+  /**
+   * Switches linking between "type a code on the phone" (phone number given) and
+   * "scan a QR code" (null). Starts a fresh connection so the new mode applies at once.
+   */
+  async pairWithPhone(phone: string | null) {
+    if (this.registered) throw new Error('WhatsApp is already linked');
+    this.pairPhone = phone ? phone.replace(/[^\d]/g, '') : null;
+    this.o.emit({ type: 'pairing-code', code: null });
+    this.auth ??= { creds: this.o.baileys.initAuthCreds(), keys: {} };
+    if (this.reconnectTimer) this.clearTimer(this.reconnectTimer);
+    this.reconnectTimer = null;
+    const old = this.sock;
+    this.sock = null;
+    this.stopped = false;
+    this.attempt = 0;
+    this.qrConnections = 0;
+    const started = this.connect(); // moves to a new generation, so the old socket is ignored
+    try { old?.end(); } catch { /* ignore */ }
+    await started;
   }
 
   setConfig(config: WorkerConfig) {
@@ -114,7 +141,9 @@ export class WaCore {
   }
 
   private get registered() {
-    return !!(this.auth?.creds?.registered || this.auth?.creds?.me?.id);
+    const c = this.auth?.creds;
+    // Asking for a pairing code fills in creds.me before linking has finished.
+    return !!(c?.registered || (c?.me?.id && !c.pairingCode));
   }
 
   private log(level: 'info' | 'warn' | 'error', msg: string) {
@@ -147,6 +176,11 @@ export class WaCore {
     if (this.stopped || gen !== this.generation) return;
 
     const auth = this.auth!;
+    if (!this.registered && auth.creds.me) {
+      // Left over from an unfinished pairing code; a new connection needs a clean start.
+      delete auth.creds.me;
+      delete auth.creds.pairingCode;
+    }
     const keys = {
       get: async (type: string, ids: string[]) => {
         const out: Record<string, any> = {};
@@ -173,7 +207,10 @@ export class WaCore {
       version,
       auth: { creds: auth.creds, keys },
       logger: makeQuietLogger((level, msg) => this.log(level, msg)),
-      browser: ['AI Assistant Forwarder', 'Desktop', '1.0'],
+      // WhatsApp shows this name under Linked devices. QR linking accepts our own name, but
+      // linking with a phone-number code rejects anything that isn't a real OS and browser
+      // ("Couldn't link device" on the phone), so that path uses a standard one.
+      browser: this.pairPhone && !this.registered ? ['Windows', 'Chrome', '10.0.22631'] : ['AI Assistant Forwarder', 'Desktop', '1.0'],
       markOnlineOnConnect: false,
       syncFullHistory: false,
       printQRInTerminal: false,
@@ -203,11 +240,14 @@ export class WaCore {
     if (u.qr) {
       this.qrConnections = Math.max(this.qrConnections, 1);
       this.o.emit({ type: 'qr', qr: u.qr });
+      if (this.pairPhone && this.pairRequestedGen !== this.generation) void this.requestCode();
     }
     if (u.connection === 'open') {
       this.attempt = 0;
       this.qrConnections = 0;
+      this.pairPhone = null;
       this.o.emit({ type: 'qr', qr: null });
+      this.o.emit({ type: 'pairing-code', code: null });
       this.o.emit({ type: 'link', state: 'connected' });
       const me = this.sock?.user;
       if (me) {
@@ -241,6 +281,7 @@ export class WaCore {
       if (this.qrConnections > MAX_QR_CONNECTIONS) {
         this.stopped = true;
         this.o.emit({ type: 'qr', qr: null });
+        this.o.emit({ type: 'pairing-code', code: null });
         this.o.emit({ type: 'link', state: 'unlinked', detail: 'qr-idle' });
         return;
       }
@@ -259,6 +300,22 @@ export class WaCore {
     this.log('warn', `WhatsApp disconnected (code ${code ?? 'unknown'}); retry ${this.attempt} in ${delay / 1000}s`);
     this.o.emit({ type: 'link', state: 'reconnecting', code });
     this.schedule(delay);
+  }
+
+  /** One code per connection; WhatsApp replaces the connection every few minutes, so the code changes too. */
+  private async requestCode() {
+    const gen = this.generation;
+    const sock = this.sock;
+    const phone = this.pairPhone;
+    if (!sock?.requestPairingCode || !phone) return;
+    this.pairRequestedGen = gen;
+    try {
+      const code = await sock.requestPairingCode(phone);
+      if (gen === this.generation && !this.stopped) this.o.emit({ type: 'pairing-code', code });
+    } catch (e) {
+      this.log('warn', `Could not get a pairing code: ${(e as Error).message}`);
+      if (gen === this.generation) this.o.emit({ type: 'pairing-code', code: null, error: 'WhatsApp did not give a code. Check the phone number and try again.' });
+    }
   }
 
   private schedule(ms: number) {

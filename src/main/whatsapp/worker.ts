@@ -45,6 +45,7 @@ async function handle(env: RequestEnvelope): Promise<unknown> {
     case 'send-text': return core.sendText(r.jid, r.text);
     case 'send-file': return core.sendFile(r.jid, r.path, r.fileName, r.mimetype, r.caption);
     case 'check-number': return core.checkNumber(r.phone);
+    case 'pair-phone': return core.pairWithPhone(r.phone);
     case 'unlink': return core.unlink();
     case 'stop': return core.stop();
   }

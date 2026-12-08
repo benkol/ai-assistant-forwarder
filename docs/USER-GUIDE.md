@@ -48,6 +48,15 @@ Click **Let's start**.
 
 The code changes every few seconds. That's normal. If it says *The code timed out*, click **Show a new code**.
 
+**Can't scan, or your phone says "Check your connection and try again"?** Link with your phone number instead:
+
+1. Under the code on the computer, click **Can't scan? Link with phone number instead**.
+2. Type your WhatsApp number with the country code (for example +972 54 123 4567), and click **Get a code**.
+3. On your phone, go to **Linked devices** → **Link a device**, and tap **Link with phone number instead** at the bottom of the camera screen.
+4. Type the 8-character code shown on the computer. WhatsApp may also show a notification asking you to enter a code; tapping it takes you to the same place.
+
+The code changes every few minutes, so always type the one on the screen right now.
+
 When it works you'll see a green tick:
 
 ![WhatsApp linked](images/03-linked.png)

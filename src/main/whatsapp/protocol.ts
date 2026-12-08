@@ -16,6 +16,7 @@ export interface WorkerConfig {
 export type WorkerEvent =
   | { type: 'link'; state: LinkState; code?: number; detail?: string }
   | { type: 'qr'; qr: string | null }
+  | { type: 'pairing-code'; code: string | null; error?: string }
   | { type: 'me'; name?: string; phone?: string }
   | { type: 'unlinked' }
   | { type: 'auth-save'; data: string }
@@ -32,6 +33,7 @@ export type WorkerRequest =
   | { method: 'send-text'; jid: string; text: string }
   | { method: 'send-file'; jid: string; path: string; fileName: string; mimetype: string; caption?: string }
   | { method: 'check-number'; phone: string }
+  | { method: 'pair-phone'; phone: string | null }
   | { method: 'unlink' }
   | { method: 'stop' };
 

@@ -73,6 +73,7 @@ class DemoSock implements SockLike {
     return Object.fromEntries(GROUPS.map(([id, subject]) => [id, { id, subject }]));
   }
   async onWhatsApp(...jids: string[]) { return jids.map((jid) => ({ jid, exists: true })); }
+  async requestPairingCode(_phone: string) { return 'DEMO1234'; }
   async logout() { this.end(); }
   end() { for (const t of this.timers) { clearTimeout(t); clearInterval(t); } }
 }

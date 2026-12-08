@@ -12,7 +12,7 @@ The user guide shows the same chart (this SVG). The homepage, [forwarder.benkol.
 
 ```powershell
 npm install
-npm test                 # 50 tests: fake WhatsApp socket, fake Gmail/Outlook servers
+npm test                 # 53 tests: fake WhatsApp socket, fake Gmail/Outlook servers
 npm start                # run from source (real WhatsApp and email!)
 $env:AAF_DEMO = "1"; npm start   # demo mode: simulated WhatsApp + email, nothing leaves the PC
 npm run dist             # build release\AI-Assistant-Forwarder-Setup-<version>.exe

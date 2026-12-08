@@ -131,7 +131,9 @@ export interface AppState {
   settings: Settings;
   health: HealthState;
   qr: string | null;
-  me: { name?: string; phone?: string } | null;
+  /** Linking by typing a code on the phone. `phone` is set while that mode is chosen. */
+  pairing: { code: string | null; phone?: string; error?: string };
+  me:{ name?: string; phone?: string } | null;
   chats: ChatInfo[];
   queueCount: number;
   nextDigestAt: number | null;

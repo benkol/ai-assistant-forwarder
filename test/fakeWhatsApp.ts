@@ -36,6 +36,16 @@ export class FakeSock implements SockLike {
   }
   async groupFetchAllParticipating() { return this.groups; }
   async onWhatsApp(...jids: string[]) { return jids.map((jid) => ({ jid, exists: !jid.startsWith('000') })); }
+  pairingRequests: string[] = [];
+  pairingFails = false;
+  async requestPairingCode(phone: string) {
+    if (this.pairingFails) throw new Error('bad number');
+    this.pairingRequests.push(phone);
+    // Like Baileys: remembers the number before linking has finished.
+    this.opts.auth.creds.pairingCode = 'ABCD1234';
+    this.opts.auth.creds.me = { id: `${phone}@s.whatsapp.net`, name: '~' };
+    return 'ABCD1234';
+  }
   async logout() { this.loggedOut = true; }
   end() { this.ended = true; }
 }

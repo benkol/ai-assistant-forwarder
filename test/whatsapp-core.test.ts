@@ -74,6 +74,57 @@ describe('WhatsApp core', () => {
     expect(env.events).toContainEqual({ type: 'link', state: 'unlinked', detail: 'qr-idle' });
   });
 
+  it('links with a code typed on the phone, with a new code each time the connection is renewed', async () => {
+    const { env, core, config } = setup();
+    await core.start(null, {}, config);
+    env.socks[0].emit('connection.update', { qr: 'QR-1' });
+
+    await core.pairWithPhone('+972 54-123 4567');
+    expect(env.socks[0].ended).toBe(true);
+    expect(env.socks).toHaveLength(2);
+    env.socks[1].emit('connection.update', { qr: 'QR-2' });
+    env.socks[1].emit('connection.update', { qr: 'QR-3' }); // a second QR on the same connection: no second code
+    await flush();
+    expect(env.socks[1].pairingRequests).toEqual(['972541234567']);
+    expect(env.events).toContainEqual({ type: 'pairing-code', code: 'ABCD1234' });
+    // Phone-number linking needs a standard device name; the QR connection used our own.
+    expect(env.socks[0].opts.browser[0]).toBe('AI Assistant Forwarder');
+    expect(env.socks[1].opts.browser.slice(0, 2)).toEqual(['Windows', 'Chrome']);
+
+    // The code expires with the connection. Asking for it filled in creds.me, but that
+    // must not count as linked: no "reconnecting", and the next connection starts clean.
+    env.socks[1].close(408);
+    expect(env.events.some((e) => e.type === 'link' && e.state === 'reconnecting')).toBe(false);
+    await env.runTimers();
+    expect(env.socks).toHaveLength(3);
+    expect(env.socks[2].opts.auth.creds.me).toBeUndefined();
+    env.socks[2].emit('connection.update', { qr: 'QR-4' });
+    await flush();
+    expect(env.socks[2].pairingRequests).toEqual(['972541234567']);
+
+    env.socks[2].open();
+    await flush();
+    expect(env.events).toContainEqual({ type: 'link', state: 'connected' });
+    expect(env.events).toContainEqual({ type: 'pairing-code', code: null });
+    await expect(core.pairWithPhone('+972541234567')).rejects.toThrow(/already linked/);
+  });
+
+  it('reports a pairing code failure, and goes back to the QR code when asked', async () => {
+    const { env, core, config } = setup();
+    await core.start(null, {}, config);
+    await core.pairWithPhone('447700900001');
+    env.socks[1].pairingFails = true;
+    env.socks[1].emit('connection.update', { qr: 'QR-1' });
+    await flush();
+    expect(env.events).toContainEqual({ type: 'pairing-code', code: null, error: expect.stringMatching(/did not give a code/) });
+
+    await core.pairWithPhone(null);
+    env.socks[2].emit('connection.update', { qr: 'QR-2' });
+    await flush();
+    expect(env.socks[2].pairingRequests).toEqual([]);
+    expect(env.events.at(-1)).toEqual({ type: 'qr', qr: 'QR-2' });
+  });
+
   it('backs off on disconnects and reports 401 as unlinked', async () => {
     const { env, core } = await linked();
     env.socks[0].close(428);

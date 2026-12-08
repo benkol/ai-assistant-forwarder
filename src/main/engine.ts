@@ -62,6 +62,7 @@ export class Engine extends EventEmitter {
   readonly sam: SendAsMe;
   readonly health: HealthMonitor;
   private qr: string | null = null;
+  private pairing: AppState['pairing'] = { code: null };
   private digestTimer: NodeJS.Timeout | null = null;
   private tickTimer: NodeJS.Timeout | null = null;
   private pollTimer: NodeJS.Timeout | null = null;
@@ -189,10 +190,38 @@ export class Engine extends EventEmitter {
   async startWhatsApp() {
     const req = () => ({ method: 'start' as const, auth: this.secrets.get(WA_SECRET), aliases: this.st.aliases, config: this.workerConfig() });
     this.wa.lastStart = req;
+    this.pairing = { code: null };
     try {
       await this.wa.request(req(), 120_000);
     } catch (e) {
       this.log.error(`Could not start WhatsApp: ${(e as Error).message}`);
+    }
+  }
+
+  /**
+   * Link by typing a code on the phone instead of scanning. `phone` is the user's own
+   * number with country code; null goes back to the QR code.
+   */
+  async linkWithPhone(phone: string | null): Promise<{ ok: boolean; error?: string }> {
+    let digits: string | null = null;
+    if (phone !== null) {
+      const raw = phone.trim();
+      digits = raw.replace(/[^\d]/g, '');
+      if (raw.startsWith('00')) digits = digits.slice(2); // 00 is the international prefix, like +
+      else if (raw.startsWith('0')) {
+        return { ok: false, error: 'Start with your country code, for example +972 for Israel or +44 for the UK, and leave out the first 0.' };
+      }
+      if (digits.length < 8 || digits.length > 15) return { ok: false, error: 'Type your full WhatsApp number with the country code, for example +972 54 123 4567.' };
+    }
+    if (this.st.health.link === 'connected') return { ok: false, error: 'WhatsApp is already linked.' };
+    this.pairing = { code: null, phone: digits ?? undefined };
+    this.emit('state');
+    try {
+      await this.wa.request({ method: 'pair-phone', phone: digits }, 120_000);
+      return { ok: true };
+    } catch (e) {
+      this.log.error(`Could not switch how WhatsApp is linked: ${(e as Error).message}`);
+      return { ok: false, error: 'Could not reach WhatsApp. Check the internet connection and try again.' };
     }
   }
 
@@ -215,8 +244,14 @@ export class Engine extends EventEmitter {
         this.qr = e.qr;
         this.emit('state');
         return;
+      case 'pairing-code':
+        this.pairing = { ...this.pairing, code: e.code, error: e.error };
+        this.emit('state');
+        return;
       case 'link':
         if (e.state === 'unlinked' && e.detail === 'qr-idle') this.qr = null;
+        if (e.state === 'connected') this.pairing = { code: null };
+        if (e.state === 'unlinked') this.pairing = { ...this.pairing, code: null }; // keeps the number for "Get a new code"
         await this.health.setLink(e.state, e.code ? `code ${e.code}` : undefined);
         if (e.state === 'connected' && this.settings.setupStep === 'whatsapp') this.emit('linked');
         this.emit('state');
@@ -536,6 +571,7 @@ export class Engine extends EventEmitter {
       settings: this.settings,
       health: this.st.health,
       qr: this.qr,
+      pairing: this.pairing,
       me: this.st.me,
       chats: Object.values(this.st.chats).sort((a, b) => (b.lastMessageAt ?? 0) - (a.lastMessageAt ?? 0) || a.name.localeCompare(b.name)),
       queueCount: this.queue.size,

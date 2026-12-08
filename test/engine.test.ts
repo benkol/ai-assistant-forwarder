@@ -28,6 +28,7 @@ function inProcessWorker(env: ReturnType<typeof makeFakeEnv>): () => WorkerHandl
           else if (req.method === 'config') result = core.setConfig(req.config);
           else if (req.method === 'send-text') result = await core.sendText(req.jid, req.text);
           else if (req.method === 'check-number') result = await core.checkNumber(req.phone);
+          else if (req.method === 'pair-phone') result = await core.pairWithPhone(req.phone);
           else if (req.method === 'stop') result = core.stop();
           send({ kind: 'res', id, ok: true, result });
         } catch (e) {
@@ -121,6 +122,14 @@ describe('engine end to end (fake WhatsApp, fake Gmail)', () => {
     await new Promise((r) => setTimeout(r, 30));
     expect(sock.sent.find((s) => s.jid === FAMILY)?.content.text).toBe('Running late');
     expect(engine.getState().requests[0].status).toBe('sent');
+  });
+
+  it('checks the phone number before asking WhatsApp for a pairing code', async () => {
+    const { engine } = await setup('grok');
+    expect(await engine.linkWithPhone('054-123-4567')).toEqual({ ok: false, error: expect.stringMatching(/country code/) });
+    expect(await engine.linkWithPhone('+972 54')).toEqual({ ok: false, error: expect.stringMatching(/full WhatsApp number/) });
+    expect(await engine.linkWithPhone('00972 54 123 4567')).toEqual({ ok: false, error: 'WhatsApp is already linked.' });
+    expect(engine.getState().pairing).toEqual({ code: null });
   });
 
   it('moves a chat stored under a LID to the phone number, keeping the selection', async () => {

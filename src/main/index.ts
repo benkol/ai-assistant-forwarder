@@ -193,6 +193,7 @@ function actions(): Record<string, Action> {
     setChat: (id: string, patch: Parameters<Engine['setChat']>[1]) => engine.setChat(id, patch),
     addByPhone: (phone: string) => engine.addByPhone(phone),
     startWhatsApp: () => engine.startWhatsApp(),
+    linkWithPhone: (phone: string | null) => engine.linkWithPhone(phone === null ? null : String(phone)),
     unlinkWhatsApp: () => engine.unlinkWhatsApp(),
     signIn: (provider: 'google' | 'microsoft', extended: boolean) => engine.signIn(provider, extended),
     signOut: () => engine.signOut(),
