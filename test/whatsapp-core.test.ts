@@ -21,7 +21,7 @@ function setup(cfg: Partial<WorkerConfig> = {}) {
   });
   const config: WorkerConfig = {
     mediaDir: fs.mkdtempSync(path.join(os.tmpdir(), 'aaf-media-')),
-    selected: [FAMILY, ALICE_PN], excluded: [INSTINCT], assistantChat: INSTINCT, ...cfg,
+    selected: [FAMILY, ALICE_PN], excluded: [INSTINCT], ...cfg,
   };
   return { env, core, config };
 }
@@ -175,8 +175,6 @@ describe('WhatsApp core', () => {
     sock.emit('messages.upsert', { type: 'notify', messages: [textMsg({ chat: ME_LID, fromMe: true, text: 'YES 3' })] });
     await flush();
     expect(items(env)).toHaveLength(0);
-    expect(env.events).toContainEqual(expect.objectContaining({ type: 'self-message', text: 'YES 3' }));
-    expect(env.events).toContainEqual(expect.objectContaining({ type: 'assistant-message', text: 'x' }));
   });
 
   it('stores LID chats under the phone number once the mapping is known', async () => {
@@ -214,11 +212,4 @@ describe('WhatsApp core', () => {
     expect(fs.readFileSync(it0.media.path, 'utf8')).toBe('fake-file-bytes');
   });
 
-  it('does not forward its own sent messages back as commands', async () => {
-    const { env, core } = await linked();
-    const id = await core.sendText(ME_PN, 'Your assistant wants to send… Reply YES 1');
-    env.socks[0].emit('messages.upsert', { type: 'notify', messages: [textMsg({ id, chat: ME_PN, fromMe: true, text: 'Reply YES 1' })] });
-    await flush();
-    expect(env.events.some((e) => e.type === 'self-message')).toBe(false);
-  });
 });

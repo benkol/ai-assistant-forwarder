@@ -23,7 +23,7 @@
 <main>
   <div class="wrap">
     <article class="doc">
-<p class="updated">Last updated: 5 December 2026</p>
+<p class="updated">Last updated: 12 December 2026</p>
 
 <p>AI Assistant Forwarder is a free Windows app shared privately with friends and family. It forwards messages from WhatsApp chats you choose to the personal AI assistant you choose. This page explains what it does with your data.</p>
 
@@ -32,17 +32,17 @@
 <ul>
   <li>The app runs entirely on your own computer. There is no server run by the people who made it, and they never receive your messages, contacts or account details.</li>
   <li>It only forwards the WhatsApp chats you switch on, and only to the assistant address you enter.</li>
-  <li>It uses your Google or Microsoft account only to send those messages by email and, if you turn on "Send as me", to read emails from your assistant.</li>
+  <li>It uses your Google or Microsoft account only to send those messages by email. It never reads your inbox.</li>
 </ul>
 </div>
 
 <h2>What the app accesses</h2>
 <ul>
-  <li><strong>WhatsApp:</strong> the app is linked to your WhatsApp like WhatsApp on a computer. It reads new messages in the chats you switch on, and the names of your chats and groups so you can pick them. If you turn on "Send as me", it sends the messages you approve.</li>
+  <li><strong>WhatsApp:</strong> the app is linked to your WhatsApp like WhatsApp on a computer. It reads new messages in the chats you switch on, and the names of your chats and groups so you can pick them. It never sends messages to your chats. The only messages it sends from your WhatsApp are the forwarded ones, and only if you choose to send them to Instinct over WhatsApp.</li>
   <li><strong>Google account (Gmail):</strong>
     <ul>
       <li><em>Send email on your behalf</em> (<code>gmail.send</code>): to send forwarded messages to your assistant's email address, and alert emails to you.</li>
-      <li><em>Read, compose and send email</em> (<code>gmail.modify</code>), only if you turn on "Send as me" or "Keep my Sent folder tidy": to read emails that come from your assistant's address, and to move the app's own sent emails to Bin. The app does not read, change or delete any other email.</li>
+      <li><em>Read, compose and send email</em> (<code>gmail.modify</code>), only if you turn on "Keep my Sent folder tidy": to move the app's own sent emails to Bin. The app does not read, change or delete any other email.</li>
       <li><em>Your email address</em> (<code>openid</code>, <code>email</code>): to show which account you signed in with and to send messages from it.</li>
     </ul>
   </li>

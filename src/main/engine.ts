@@ -1,10 +1,10 @@
 // The app's core, independent of Electron windows so it can be tested.
-// Wires WhatsApp, the queue, digests, the chosen assistant, send-as-me and health.
+// Wires WhatsApp, the queue, digests, the chosen assistant and health.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
-import type { ActivityEntry, AppState, ChatInfo, ForwardItem, HealthState, SendMode, Settings } from '../shared/types.js';
+import type { ActivityEntry, AppState, ChatInfo, ForwardItem, HealthState, Settings } from '../shared/types.js';
 import { DEFAULT_SETTINGS } from '../shared/types.js';
 import { ADAPTERS, adapterFor } from './adapters/index.js';
 import type { AdapterContext, AssistantAdapter } from './adapters/types.js';
@@ -12,7 +12,6 @@ import { buildDigest, MAX_ABOUT_ME, MAX_CHAT_NOTE, type DigestOptions } from './
 import { emptyHealth, HealthMonitor, type AlertKind } from './health.js';
 import { nullLogger, type Logger } from './log.js';
 import { emptyQueue, MessageQueue, type QueueData } from './queue.js';
-import { emptySendAsMe, parseCommands, SendAsMe, type SendAsMeData } from './sendAsMe.js';
 import { JsonFile, SecretStore, type Cipher } from './store.js';
 import { GmailTransport } from './transports/gmail.js';
 import { GraphTransport } from './transports/graph.js';
@@ -22,15 +21,12 @@ import { WhatsAppClient, type WorkerHandle } from './whatsapp/client.js';
 import type { WorkerConfig, WorkerEvent } from './whatsapp/protocol.js';
 
 const WA_SECRET = 'whatsapp-login';
-const REPLY_POLL_MS = 60_000;
 
 interface StateFile {
   chats: Record<string, ChatInfo>;
   aliases: Record<string, string>;
   health: HealthState;
   activity: ActivityEntry[];
-  processedMail: Record<string, number>;
-  lastMailPoll: number;
   me: AppState['me'];
 }
 
@@ -54,18 +50,15 @@ export class Engine extends EventEmitter {
   private settingsFile: JsonFile<Settings>;
   private stateFile: JsonFile<StateFile>;
   private queueFile: JsonFile<QueueData>;
-  private samFile: JsonFile<SendAsMeData>;
   private secrets: SecretStore;
   settings: Settings;
   private st: StateFile;
   private queue: MessageQueue;
-  readonly sam: SendAsMe;
   readonly health: HealthMonitor;
   private qr: string | null = null;
   private pairing: AppState['pairing'] = { code: null };
   private digestTimer: NodeJS.Timeout | null = null;
   private tickTimer: NodeJS.Timeout | null = null;
-  private pollTimer: NodeJS.Timeout | null = null;
   nextDigestAt: number | null = null;
   private delivering = false;
   update: AppState['update'] = { status: 'idle' };
@@ -83,14 +76,20 @@ export class Engine extends EventEmitter {
 
     this.settingsFile = new JsonFile(path.join(dir, 'settings.json'), () => structuredClone(DEFAULT_SETTINGS));
     this.stateFile = new JsonFile<StateFile>(path.join(dir, 'state.json'), () => ({
-      chats: {}, aliases: {}, health: emptyHealth(), activity: [], processedMail: {}, lastMailPoll: 0, me: null,
+      chats: {}, aliases: {}, health: emptyHealth(), activity: [], me: null,
     }));
     this.queueFile = new JsonFile(path.join(dir, 'queue.json'), emptyQueue);
-    this.samFile = new JsonFile(path.join(dir, 'send-as-me.json'), emptySendAsMe);
 
     const loaded = this.settingsFile.load();
-    this.settings = { ...structuredClone(DEFAULT_SETTINGS), ...loaded, email: { ...DEFAULT_SETTINGS.email, ...loaded.email }, sendAsMe: { ...DEFAULT_SETTINGS.sendAsMe, ...loaded.sendAsMe } };
+    this.settings = { ...structuredClone(DEFAULT_SETTINGS), ...loaded, email: { ...DEFAULT_SETTINGS.email, ...loaded.email } };
+    // Left over from versions that had "send as me".
+    delete (this.settings as Partial<Settings> & { sendAsMe?: unknown }).sendAsMe;
+    fs.rmSync(path.join(dir, 'send-as-me.json'), { force: true });
     this.st = this.stateFile.load();
+    const old = this.st as StateFile & { processedMail?: unknown; lastMailPoll?: unknown };
+    delete old.processedMail;
+    delete old.lastMailPoll;
+    for (const c of Object.values(this.st.chats)) delete (c as ChatInfo & { sendMode?: unknown }).sendMode;
     this.queue = new MessageQueue(this.queueFile.load(), this.now);
 
     this.health = new HealthMonitor(this.st.health, {
@@ -105,18 +104,6 @@ export class Engine extends EventEmitter {
     // Time while the app was not running is not an outage it could have reported;
     // start the 30-minute clock now (an outage already reported stays reported).
     if (!this.st.health.outageReported) this.st.health.downSince = this.now();
-
-    this.sam = new SendAsMe(this.samFile.load(), {
-      settings: () => this.settings,
-      chats: () => Object.values(this.st.chats),
-      resolvePhone: async (p) => (await this.wa.request<{ jid: string | null }>({ method: 'check-number', phone: p })).jid,
-      send: async (jid, text) => { await this.wa.request({ method: 'send-text', jid, text }); },
-      notifySelf: (text) => this.sendToSelf(text),
-      replyToAssistant: (text) => this.replyToAssistant(text),
-      onChange: () => this.changed(),
-      activity: (t) => this.activity('send', t),
-      now: this.now,
-    });
 
     this.wa = new WhatsAppClient(d.spawnWorker);
     this.wa.onEvent((e) => { void this.onWorkerEvent(e); });
@@ -140,16 +127,12 @@ export class Engine extends EventEmitter {
     this.cleanMediaCache();
     if (this.secrets.get(WA_SECRET)) void this.startWhatsApp();
     this.scheduleDigest();
-    this.tickTimer = setInterval(() => {
-      void this.health.tick();
-      this.sam.expire();
-    }, 60_000);
-    this.pollTimer = setInterval(() => { void this.pollReplies(); }, REPLY_POLL_MS);
+    this.tickTimer = setInterval(() => { void this.health.tick(); }, 60_000);
   }
 
   async stop() {
     for (const t of [this.digestTimer]) if (t) clearTimeout(t);
-    for (const t of [this.tickTimer, this.pollTimer]) if (t) clearInterval(t);
+    if (this.tickTimer) clearInterval(this.tickTimer);
     this.flush();
     await this.wa.shutdown();
     await this.secrets.flush();
@@ -159,12 +142,10 @@ export class Engine extends EventEmitter {
     this.settingsFile.save(this.settings);
     this.stateFile.save(this.st);
     this.queueFile.save(this.queue.data);
-    this.samFile.save(this.sam.data);
   }
 
   private changed() {
     this.stateFile.saveSoon(() => this.st);
-    this.samFile.saveSoon(() => this.sam.data);
     this.emit('state');
   }
 
@@ -173,12 +154,10 @@ export class Engine extends EventEmitter {
   }
 
   private workerConfig(): WorkerConfig {
-    const a = this.adapter;
     return {
       mediaDir: this.mediaDir,
       selected: Object.values(this.st.chats).filter((c) => c.selected).map((c) => c.id),
       excluded: ADAPTERS.map((x) => x.whatsappJid).filter((j): j is string => !!j),
-      assistantChat: a?.whatsappJid ?? null,
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     };
   }
@@ -276,17 +255,6 @@ export class Engine extends EventEmitter {
       case 'item':
         this.onItem(e.item);
         return;
-      case 'self-message': {
-        const reply = await this.sam.handleSelfMessage(e.text, e.timestamp);
-        if (reply) await this.sendToSelf(reply).catch(() => {});
-        return;
-      }
-      case 'assistant-message': {
-        const src = this.adapter?.replySource(this.settings);
-        if (src?.kind !== 'whatsapp') return;
-        for (const cmd of parseCommands(e.text)) await this.sam.handleCommand(cmd, e.timestamp, 'whatsapp');
-        return;
-      }
     }
   }
 
@@ -298,7 +266,6 @@ export class Engine extends EventEmitter {
       this.st.chats[pn] = {
         ...old, ...cur, id: pn, phone: `+${pn.split('@')[0]}`,
         selected: !!(old.selected || cur?.selected),
-        sendMode: cur?.sendMode && cur.sendMode !== 'off' ? cur.sendMode : old.sendMode,
         name: cur?.name ?? old.name,
         note: cur?.note || old.note,
       };
@@ -313,7 +280,7 @@ export class Engine extends EventEmitter {
     for (const c of list) {
       const cur = this.st.chats[c.id];
       this.st.chats[c.id] = {
-        ...(cur ?? { selected: false, sendMode: 'off' as const }), ...c,
+        ...(cur ?? { selected: false }), ...c,
         name: c.name || cur?.name || c.id,
         lastMessageAt: Math.max(cur?.lastMessageAt ?? 0, c.lastMessageAt ?? 0) || undefined,
       };
@@ -413,51 +380,6 @@ export class Engine extends EventEmitter {
     } catch { /* no cache yet */ }
   }
 
-  // ---------- send as me ----------
-
-  private async sendToSelf(text: string) {
-    const phone = this.st.me?.phone;
-    if (!phone) return;
-    await this.wa.request({ method: 'send-text', jid: `${phone.replace(/\D/g, '')}@s.whatsapp.net`, text });
-  }
-
-  private async replyToAssistant(text: string) {
-    const a = this.adapter;
-    if (!a) return;
-    const src = a.replySource(this.settings);
-    if (src?.kind === 'whatsapp') {
-      await this.wa.request({ method: 'send-text', jid: src.jid, text: `AI Assistant Forwarder: ${text}` });
-    } else {
-      await a.notify('AI Assistant Forwarder: send-as-me update', text, this.ctx());
-    }
-  }
-
-  async pollReplies() {
-    const s = this.settings;
-    if (!s.setupComplete || !s.sendAsMe.enabled) return;
-    const src = this.adapter?.replySource(s);
-    if (src?.kind !== 'email' || !s.email.extendedAccess) return;
-    const since = Math.max(this.now() - 60 * 60_000, (this.st.lastMailPoll || this.now()) - 5 * 60_000);
-    try {
-      const mails = await this.emailTransport().fetchFrom(src.from, since);
-      this.st.lastMailPoll = this.now();
-      for (const m of mails) {
-        if (this.st.processedMail[m.id]) continue;
-        this.st.processedMail[m.id] = this.now();
-        if (!m.verified) {
-          if (parseCommands(m.text).length) this.activity('alert', `Ignored a send-as-me email that claimed to be from ${m.from} but failed the sender check.`);
-          continue;
-        }
-        for (const cmd of parseCommands(m.text)) await this.sam.handleCommand(cmd, m.sentAt, 'email');
-      }
-      const cutoff = this.now() - 7 * 24 * 3600e3;
-      for (const [k, t] of Object.entries(this.st.processedMail)) if (t < cutoff) delete this.st.processedMail[k];
-      this.changed();
-    } catch (e) {
-      this.log.warn(`Checking for replies failed: ${(e as Error).message}`);
-    }
-  }
-
   // ---------- alerts ----------
 
   private async alert(kind: AlertKind, text: string) {
@@ -487,11 +409,9 @@ export class Engine extends EventEmitter {
     this.settings = {
       ...before, ...patch,
       email: { ...before.email, ...(patch.email ?? {}) },
-      sendAsMe: { ...before.sendAsMe, ...(patch.sendAsMe ?? {}) },
       assistantFields: patch.assistantFields ?? before.assistantFields,
     };
     this.settings.digestIntervalMin = Math.min(240, Math.max(1, Math.round(this.settings.digestIntervalMin || 5)));
-    this.settings.sendAsMe.hourlyLimit = Math.min(100, Math.max(1, Math.round(this.settings.sendAsMe.hourlyLimit || 10)));
     this.settings.aboutMe = (this.settings.aboutMe ?? '').trim().slice(0, MAX_ABOUT_ME);
     this.settingsFile.save(this.settings);
     if (before.digestIntervalMin !== this.settings.digestIntervalMin) this.scheduleDigest();
@@ -500,7 +420,7 @@ export class Engine extends EventEmitter {
     this.emit('state');
   }
 
-  setChat(id: string, patch: { selected?: boolean; sendMode?: SendMode; note?: string }) {
+  setChat(id: string, patch: { selected?: boolean; note?: string }) {
     const c = this.st.chats[id];
     if (!c) return;
     const { note, ...rest } = patch;
@@ -528,7 +448,7 @@ export class Engine extends EventEmitter {
       const cur = this.st.chats[r.jid];
       this.st.chats[r.jid] = cur
         ? { ...cur, selected: true }
-        : { id: r.jid, name: `+${digits}`, kind: 'direct', phone: `+${digits}`, sendMode: 'off', selected: true };
+        : { id: r.jid, name: `+${digits}`, kind: 'direct', phone: `+${digits}`, selected: true };
       this.pushConfig();
       this.changed();
       return { ok: true, id: r.jid };
@@ -558,12 +478,7 @@ export class Engine extends EventEmitter {
   teachPrompt(): string {
     const a = this.adapter;
     if (!a) return '';
-    return a.teachPrompt(this.settings, { sendAsMe: this.sendAsMeAvailable() && this.settings.sendAsMe.enabled });
-  }
-
-  sendAsMeAvailable(): boolean {
-    const a = this.adapter;
-    return !!a && a.info.canReply && a.info.status === 'available';
+    return a.teachPrompt(this.settings);
   }
 
   getState(): AppState {
@@ -576,7 +491,6 @@ export class Engine extends EventEmitter {
       chats: Object.values(this.st.chats).sort((a, b) => (b.lastMessageAt ?? 0) - (a.lastMessageAt ?? 0) || a.name.localeCompare(b.name)),
       queueCount: this.queue.size,
       nextDigestAt: this.settings.paused ? null : this.nextDigestAt,
-      requests: this.sam.data.requests.slice(0, 100),
       activity: this.st.activity.slice(0, 100),
       assistants: ADAPTERS.map((a) => a.info),
       version: this.d.version ?? '0.0.0',

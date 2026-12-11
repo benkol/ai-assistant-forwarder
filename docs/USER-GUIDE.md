@@ -2,7 +2,7 @@
 
 AI Assistant Forwarder sends messages from the WhatsApp chats you choose to your personal AI assistant. Your assistant then knows what's going on and can help you, for example: *"What did the family group decide about Sunday?"*
 
-<p align="center"><img src="images/how-it-works.svg" width="520" alt="How it works: WhatsApp on your phone sends messages to the app on your computer, which keeps only the chats you turned on, adds your notes, and every 5 minutes emails new messages from your Gmail to your AI assistant. Then you can ask your assistant about them. Optionally, the assistant can send a WhatsApp for you after you approve it."></p>
+<p align="center"><img src="images/how-it-works.svg" width="520" alt="How it works: WhatsApp on your phone sends messages to the app on your computer, which keeps only the chats you turned on, adds your notes, and every 5 minutes emails new messages from your Gmail to your AI assistant. Then you can ask your assistant about them."></p>
 
 You need:
 - A Windows computer that is switched on most of the day (the app works while the computer is on).
@@ -100,7 +100,7 @@ With Google you'll see a warning first. This is expected: the app is shared priv
 
    ![Google's access screen, with "Send email on your behalf" ticked](images/google-3-allow.jpg)
 
-The app can only *send* email for you. It can't read your inbox unless you later turn on *Send as me* (see below). You can remove its access any time in your Google Account under **Security → Your connections to third-party apps**.
+The app can only *send* email for you. It can't read your inbox. You can remove its access any time in your Google Account under **Security → Your connections to third-party apps**.
 
 > **Meta Muse users:** in the Muse app, open Mail and add the email address you just signed in with as a **verified address**. Muse ignores email from addresses that aren't verified.
 
@@ -182,40 +182,9 @@ Messages that arrive while your computer is off or offline are picked up when it
 
 ---
 
-## Send as me (optional)
-
-Some assistants can send WhatsApp messages for you, for example *"Tell the family group I'm running late."* This is **off** until you turn it on.
-
-![Send as me](images/11-send-as-me.png)
-
-1. Open the **Send as me** tab and turn on the switch.
-2. For each chat, choose:
-   - **Off**: your assistant can never send here (the default).
-   - **Ask me**: you approve each message first. **Recommended.**
-   - **Automatic**: sent straight away. Only use this for chats you fully trust.
-3. Copy the updated message to your assistant (shown on the same page), so it knows how to ask.
-
-When your assistant wants to send something to an **Ask me** chat, you get a notification and a message in your WhatsApp **"Message yourself"** chat, like:
-
-> 🤖 Your assistant wants to send this to Family Group: "Running 10 minutes late". Reply **YES 3** to send it, or **NO 3** to refuse.
-
-Reply **YES 3** (or **NO 3**) in that chat, or click **Send it** / **Don't send** in the app.
-
-To keep you safe:
-- At most 10 messages an hour (you can change this).
-- Requests that arrive more than 30 minutes late are never sent.
-- Requests you don't answer expire after 24 hours.
-- Every request is listed under **History**.
-
-**Why "Ask me"?** People in your chats can write things meant to trick an AI assistant. "Ask me" means nothing is sent without your OK.
-
-*For Meta Muse, Grok Bot and Gemini Spark, turning this on asks you to sign in to Google again and allow one more permission: reading emails from your assistant. That's how the app receives its requests.*
-
----
-
 ## Settings
 
-![Settings](images/12-settings.png)
+![Settings](images/11-settings.png)
 
 - **Send new messages every … minutes**: how often messages are collected and sent (default 5).
 - **Start when I sign in to Windows**: on by default, so forwarding keeps working after a restart.

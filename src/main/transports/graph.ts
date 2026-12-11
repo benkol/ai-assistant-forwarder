@@ -7,8 +7,7 @@
 
 import fs from 'node:fs';
 import { DIGEST_SUBJECT_TAG } from '../digest.js';
-import { APP_HEADER, apiError, authPassed, addressOf, newMessageId, type EmailTransport, type InMail, type OutMail } from './mail.js';
-import { htmlToText } from './gmail.js';
+import { APP_HEADER, apiError, newMessageId, type EmailTransport, type OutMail } from './mail.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -98,29 +97,6 @@ export class GraphTransport implements EmailTransport {
       }
       await new Promise((res) => setTimeout(res, 2000));
     }
-  }
-
-  async fetchFrom(from: string, sinceMs: number): Promise<InMail[]> {
-    const filter = encodeURIComponent(`receivedDateTime ge ${new Date(sinceMs).toISOString()} and from/emailAddress/address eq '${from.replace(/'/g, "''")}'`);
-    const r: any = await this.call(
-      `/me/messages?$top=20&$filter=${filter}&$select=id,subject,body,from,sentDateTime,internetMessageId,internetMessageHeaders`,
-      {},
-      { Prefer: 'outlook.body-content-type="text"' },
-    );
-    return (r.value ?? []).map((m: any): InMail => {
-      const fromAddr = addressOf(m.from?.emailAddress?.address ?? '');
-      const auth = (m.internetMessageHeaders ?? []).filter((h: any) => /^authentication-results$/i.test(h.name)).map((h: any) => h.value);
-      const body = m.body?.contentType === 'html' ? htmlToText(m.body.content ?? '') : (m.body?.content ?? '');
-      return {
-        id: m.id,
-        messageId: m.internetMessageId ?? '',
-        from: fromAddr,
-        subject: m.subject ?? '',
-        text: body,
-        sentAt: Date.parse(m.sentDateTime) || Date.now(),
-        verified: fromAddr === from.toLowerCase() && authPassed(auth, fromAddr),
-      };
-    });
   }
 
   async cleanupSent() {

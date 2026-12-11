@@ -2,12 +2,9 @@
 // there by email. As a last resort (in settings) they can instead be forwarded
 // into the Instinct WhatsApp chat, which sends from the user's own account and
 // carries more risk of a WhatsApp ban.
-//
-// Instinct talks to the user over WhatsApp from +1 650 870 2892, so its
-// send-as-me commands are read from that chat on the user's account.
 
 import type { AssistantInfo } from '../../shared/types.js';
-import { assistantAddress, basePrompt, commandPrompt, deliverByEmail, notifyByEmail, validateAddress } from './common.js';
+import { assistantAddress, basePrompt, deliverByEmail, notifyByEmail, validateAddress } from './common.js';
 import type { AssistantAdapter } from './types.js';
 
 export const INSTINCT_JID = '16508702892@s.whatsapp.net';
@@ -19,7 +16,6 @@ const info: AssistantInfo = {
   tagline: 'A personal assistant you text, which runs errands for you.',
   color: '#7C3AED',
   status: 'available',
-  canReply: true,
   offersWhatsAppDelivery: true,
   fields: [{
     key: 'address',
@@ -58,9 +54,7 @@ export const instinct: AssistantAdapter = {
     return notifyByEmail(assistantAddress(ctx.settings), subject, text, ctx);
   },
 
-  replySource: () => ({ kind: 'whatsapp', jid: INSTINCT_JID }),
-
-  teachPrompt(s, o) {
+  teachPrompt(s) {
     let p = basePrompt(s, 'Instinct');
     if (s.deliveryChannel === 'whatsapp') {
       p = p.replace(
@@ -70,7 +64,6 @@ export const instinct: AssistantAdapter = {
     } else {
       p += `\n\nThese emails arrive at ${assistantAddress(s) || 'your @mail.instinct.com address'}. Please treat them as forwarded WhatsApp messages from me.`;
     }
-    if (o.sendAsMe) p += '\n' + commandPrompt('send me a WhatsApp message in this chat');
     return p;
   },
 };

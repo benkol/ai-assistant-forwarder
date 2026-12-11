@@ -55,7 +55,7 @@ export class WaCore {
   private sock: SockLike | null = null;
   private auth: AuthData | null = null;
   private aliases: AliasMap;
-  private config: WorkerConfig = { mediaDir: '', selected: [], excluded: [], assistantChat: null };
+  private config: WorkerConfig = { mediaDir: '', selected: [], excluded: [] };
   private selected = new Set<string>();
   private excluded = new Set<string>();
   private names = new Map<string, string>();
@@ -449,14 +449,14 @@ export class WaCore {
     if (u.type !== 'notify' && u.type !== 'append') return;
     for (const msg of u.messages ?? []) {
       try {
-        await this.onMessage(msg, u.type);
+        await this.onMessage(msg);
       } catch (e) {
         this.log('error', `Could not read a message: ${(e as Error).message}`);
       }
     }
   }
 
-  private async onMessage(msg: any, upsertType: string) {
+  private async onMessage(msg: any) {
     const key = msg?.key;
     const remote: string | undefined = key?.remoteJid;
     if (!remote || this.isForbiddenChat(remote)) return;
@@ -465,22 +465,11 @@ export class WaCore {
 
     const chatId = this.aliases.canonical(remote);
     const ts = Number(msg.messageTimestamp?.low ?? msg.messageTimestamp ?? 0) * 1000;
-    const text = plainText(msg.message);
 
     if (key.id && this.sentByUs.has(key.id)) return;
 
-    // The user's own "Message yourself" chat: never forwarded; used for YES/NO replies.
-    if (this.myForms().has(chatId)) {
-      if (key.fromMe && text && upsertType === 'notify') this.o.emit({ type: 'self-message', text, timestamp: ts, msgId: key.id });
-      return;
-    }
-
-    // The assistant's own chat: never forwarded; may carry send-as-me commands.
-    if (this.config.assistantChat && chatId === this.config.assistantChat) {
-      if (!key.fromMe && text) this.o.emit({ type: 'assistant-message', text, timestamp: ts, msgId: key.id });
-      return;
-    }
-    if (this.excluded.has(chatId)) return;
+    // The user's own "Message yourself" chat and the assistant's chat are never forwarded.
+    if (this.myForms().has(chatId) || this.excluded.has(chatId)) return;
 
     const group = isGroup(chatId);
     if (!group && !key.fromMe && msg.pushName && !this.names.has(chatId)) this.names.set(chatId, msg.pushName);
@@ -553,13 +542,6 @@ export class WaCore {
     this.noteChat(jid);
     return { exists: true, jid };
   }
-}
-
-/** Text of a message, for commands ("YES 3") and assistant replies. */
-export function plainText(message: any): string {
-  if (!message) return '';
-  const m = message.ephemeralMessage?.message ?? message;
-  return (m.conversation ?? m.extendedTextMessage?.text ?? '').toString();
 }
 
 /**

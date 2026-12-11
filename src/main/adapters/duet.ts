@@ -9,7 +9,6 @@ export const duet = makeComingSoon({
   tagline: "Anthropic's proactive agent. Coming soon to this app.",
   color: '#D97757',
   status: 'coming-soon',
-  canReply: false,
   offersWhatsAppDelivery: false,
   fields: [],
   setupHelp: [],

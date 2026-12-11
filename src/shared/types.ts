@@ -2,7 +2,6 @@
 
 export type AssistantId = 'instinct' | 'muse' | 'grok' | 'duet' | 'dots' | 'spark';
 export type EmailProvider = 'google' | 'microsoft';
-export type SendMode = 'off' | 'ask' | 'auto';
 export type ChatKind = 'group' | 'direct';
 
 export type SetupStep = 'welcome' | 'whatsapp' | 'assistant' | 'connect' | 'chats' | 'test' | 'done';
@@ -19,7 +18,7 @@ export interface Settings {
   email: {
     provider: EmailProvider | null;
     address: string | null;
-    /** The user granted inbox access (needed to read replies and tidy the Sent folder). */
+    /** The user granted inbox access (needed to tidy the Sent folder). */
     extendedAccess: boolean;
   };
   digestIntervalMin: number;
@@ -27,7 +26,6 @@ export interface Settings {
   startAtLogin: boolean;
   alertsDesktop: boolean;
   alertsEmail: boolean;
-  sendAsMe: { enabled: boolean; hourlyLimit: number };
   tidySentFolder: boolean;
   /** Free text about the user (family, names, ages), sent above the line in every digest. */
   aboutMe: string;
@@ -45,7 +43,6 @@ export const DEFAULT_SETTINGS: Settings = {
   startAtLogin: true,
   alertsDesktop: true,
   alertsEmail: true,
-  sendAsMe: { enabled: false, hourlyLimit: 10 },
   tidySentFolder: false,
   aboutMe: '',
 };
@@ -57,7 +54,6 @@ export interface ChatInfo {
   kind: ChatKind;
   phone?: string;
   selected: boolean;
-  sendMode: SendMode;
   lastMessageAt?: number;
   /** The user's own note on who this chat is, e.g. "My wife". Sent above the line in digests. */
   note?: string;
@@ -108,21 +104,9 @@ export interface HealthState {
   lastError?: string;
 }
 
-export interface SendRequest {
-  id: number;
-  createdAt: number;
-  source: 'email' | 'whatsapp';
-  chatId: string | null;
-  chatName: string;
-  text: string;
-  status: 'pending' | 'sent' | 'refused' | 'rejected' | 'expired' | 'failed';
-  reason?: string;
-  decidedAt?: number;
-}
-
 export interface ActivityEntry {
   at: number;
-  kind: 'digest' | 'test' | 'send' | 'alert' | 'error' | 'info';
+  kind: 'digest' | 'test' | 'alert' | 'error' | 'info';
   text: string;
 }
 
@@ -137,7 +121,6 @@ export interface AppState {
   chats: ChatInfo[];
   queueCount: number;
   nextDigestAt: number | null;
-  requests: SendRequest[];
   activity: ActivityEntry[];
   assistants: AssistantInfo[];
   version: string;
@@ -162,7 +145,6 @@ export interface AssistantInfo {
   color: string;
   status: 'available' | 'coming-soon';
   fields: AssistantField[];
-  canReply: boolean;
   offersWhatsAppDelivery: boolean;
   setupHelp: string[];
 }

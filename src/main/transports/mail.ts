@@ -9,27 +9,12 @@ export interface OutMail {
   subject: string;
   text: string;
   attachments?: DigestAttachment[];
-  inReplyTo?: string;
-}
-
-export interface InMail {
-  id: string;
-  messageId: string;
-  from: string;
-  subject: string;
-  text: string;
-  /** When the sender sent it (Date header), ms. */
-  sentAt: number;
-  /** DKIM or DMARC passed for the sender's domain. Unverified mail never runs commands. */
-  verified: boolean;
 }
 
 export interface EmailTransport {
   readonly provider: 'google' | 'microsoft';
   readonly address: string;
   send(mail: OutMail, opts?: { tidySent?: boolean }): Promise<{ messageId: string }>;
-  /** Needs inbox access. Mail from `from` received after `sinceMs`. */
-  fetchFrom(from: string, sinceMs: number): Promise<InMail[]>;
   /** Needs inbox access. Moves older app emails out of Sent. Returns how many. */
   cleanupSent(): Promise<number>;
 }
@@ -49,32 +34,10 @@ export async function buildMime(from: string, mail: OutMail, messageId: string):
     subject: mail.subject,
     text: mail.text,
     messageId,
-    inReplyTo: mail.inReplyTo,
-    references: mail.inReplyTo,
     headers: { [APP_HEADER]: '1' },
     attachments: (mail.attachments ?? []).map((a) => ({ filename: a.fileName, path: a.path, contentType: a.mimetype })),
   });
   return info.message as Buffer;
-}
-
-/**
- * Checks an Authentication-Results header for a DKIM or DMARC pass that
- * belongs to the sender's domain. "From" alone can be forged.
- */
-export function authPassed(authResults: string[], fromAddress: string): boolean {
-  const domain = fromAddress.split('@')[1]?.toLowerCase();
-  if (!domain) return false;
-  const matches = (d?: string) => !!d && (d.toLowerCase() === domain || domain.endsWith(`.${d.toLowerCase()}`));
-  for (const h of authResults) {
-    for (const m of h.matchAll(/dkim=pass[^;]*?header\.(?:d|i)=@?([a-z0-9.-]+)/gi)) if (matches(m[1])) return true;
-    for (const m of h.matchAll(/dmarc=pass[^;]*?header\.from=([a-z0-9.-]+)/gi)) if (matches(m[1])) return true;
-  }
-  return false;
-}
-
-export function addressOf(fromHeader: string): string {
-  const m = fromHeader.match(/<([^>]+)>/);
-  return (m ? m[1] : fromHeader).trim().toLowerCase();
 }
 
 /** Readable error from a Google / Microsoft API response. */

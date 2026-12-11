@@ -9,7 +9,6 @@ export const dots = makeComingSoon({
   tagline: "OpenAI's always-on assistant. Coming soon to this app.",
   color: '#10A37F',
   status: 'coming-soon',
-  canReply: false,
   offersWhatsAppDelivery: false,
   fields: [],
   setupHelp: [],

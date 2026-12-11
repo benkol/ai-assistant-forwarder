@@ -4,7 +4,6 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GmailTransport } from '../src/main/transports/gmail.js';
 import { GraphTransport } from '../src/main/transports/graph.js';
-import { authPassed } from '../src/main/transports/mail.js';
 import { OAuthManager, NeedsSignIn } from '../src/main/transports/oauth.js';
 import { SecretStore, testCipher } from '../src/main/store.js';
 import { fakeFetch } from './fakeMail.js';
@@ -37,39 +36,11 @@ describe('Gmail transport', () => {
     expect(f.calls[1].url).toContain('/G1/trash');
   });
 
-  it('does not touch Sent or read mail without the extra permission', async () => {
+  it('does not touch Sent without the extra permission', async () => {
     const f = fakeFetch({ 'POST /upload/gmail/v1/users/me/messages/send': () => ({ json: { id: 'G1' } }) });
     const g = new GmailTransport('me@gmail.com', token, () => false, f.impl);
     await g.send({ to: 'a@b.co', subject: 's', text: 't' }, { tidySent: true });
     expect(f.calls).toHaveLength(1);
-    expect(await g.fetchFrom('bot@mail.grokbot.com', 0)).toEqual([]);
-  });
-
-  it('reads replies and marks forged senders as unverified', async () => {
-    const b64 = (s: string) => Buffer.from(s).toString('base64url');
-    const msg = (id: string, auth: string) => ({
-      json: {
-        id, internalDate: '1800000000000',
-        payload: {
-          mimeType: 'multipart/alternative',
-          headers: [
-            { name: 'From', value: 'Grok <bot@mail.grokbot.com>' }, { name: 'Subject', value: 'Re' },
-            { name: 'Date', value: 'Wed, 02 Dec 2026 14:00:00 +0000' }, { name: 'Authentication-Results', value: auth },
-          ],
-          parts: [{ mimeType: 'text/plain', body: { data: b64('SEND-AS-ME\nTo: X\nMessage: y') } }],
-        },
-      },
-    });
-    const f = fakeFetch({
-      'GET /messages?': () => ({ json: { messages: [{ id: 'A' }, { id: 'B' }] } }),
-      'GET /messages/A': () => msg('A', 'mx.google.com; dkim=pass header.i=@mail.grokbot.com; spf=pass'),
-      'GET /messages/B': () => msg('B', 'mx.google.com; dkim=fail; spf=softfail; dmarc=fail header.from=mail.grokbot.com'),
-    });
-    const g = new GmailTransport('me@gmail.com', token, () => true, f.impl);
-    const got = await g.fetchFrom('bot@mail.grokbot.com', 0);
-    expect(got.map((m) => [m.id, m.verified])).toEqual([['A', true], ['B', false]]);
-    expect(got[0].text).toContain('SEND-AS-ME');
-    expect(got[0].sentAt).toBe(Date.parse('2026-12-02T14:00:00Z'));
   });
 });
 
@@ -98,15 +69,6 @@ describe('Microsoft transport', () => {
     expect(puts.every((p) => !p.headers.authorization)).toBe(true);
     expect(puts[0].headers['content-range']).toBe(`bytes 0-${4 * 320 * 1024 - 1}/${3 * 1024 * 1024}`);
     expect(f.calls.at(-1)!.body).toEqual({ destinationId: 'deleteditems' });
-  });
-});
-
-describe('sender checks', () => {
-  it('needs DKIM or DMARC to pass for the sender domain', () => {
-    expect(authPassed(['x; dkim=pass header.d=muse.ai'], 'me@muse.ai')).toBe(true);
-    expect(authPassed(['x; dmarc=pass (p=REJECT) header.from=muse.ai'], 'me@muse.ai')).toBe(true);
-    expect(authPassed(['x; dkim=pass header.d=evil.com'], 'me@muse.ai')).toBe(false);
-    expect(authPassed([], 'me@muse.ai')).toBe(false);
   });
 });
 

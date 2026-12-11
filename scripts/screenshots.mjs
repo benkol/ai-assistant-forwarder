@@ -76,13 +76,8 @@ await page.getByText(/[1-9]\d* messages? *$/).first().waitFor({ timeout: 15000 }
 await shot('09-dashboard');
 await page.getByRole('tab', { name: 'Chats' }).click();
 await shot('10-chats');
-await page.getByRole('tab', { name: /Send as me/ }).click();
-await page.getByRole('switch', { name: 'Allow send as me' }).click();
-await page.getByText('Which chats can Instinct use?').waitFor();
-await page.getByRole('radio', { name: 'Ask me' }).first().click();
-await shot('11-send-as-me');
 await page.getByRole('tab', { name: 'Settings' }).click();
-await shot('12-settings');
+await shot('11-settings');
 
 await app.close();
 if (errors.length) { console.error('Page errors:\n' + errors.join('\n')); process.exit(1); }

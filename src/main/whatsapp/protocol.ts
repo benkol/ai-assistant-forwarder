@@ -8,8 +8,6 @@ export interface WorkerConfig {
   selected: string[];
   /** Chats never forwarded (e.g. the assistant's own WhatsApp chat). */
   excluded: string[];
-  /** Chat whose incoming messages are commands from the assistant (Instinct over WhatsApp). */
-  assistantChat: string | null;
   timeZone?: string;
 }
 
@@ -23,8 +21,6 @@ export type WorkerEvent =
   | { type: 'alias'; lid: string; pn: string }
   | { type: 'chats'; chats: Pick<ChatInfo, 'id' | 'name' | 'kind' | 'phone' | 'lastMessageAt'>[] }
   | { type: 'item'; item: ForwardItem }
-  | { type: 'self-message'; text: string; timestamp: number; msgId: string }
-  | { type: 'assistant-message'; text: string; timestamp: number; msgId: string }
   | { type: 'log'; level: 'info' | 'warn' | 'error'; msg: string };
 
 export type WorkerRequest =

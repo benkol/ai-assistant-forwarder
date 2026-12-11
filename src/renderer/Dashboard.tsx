@@ -6,11 +6,10 @@ import { AssistantPicker } from './screens/AssistantPicker';
 import { ChatPicker } from './screens/ChatPicker';
 import { Connect } from './screens/Connect';
 import { LinkWhatsApp } from './screens/LinkWhatsApp';
-import { SendAsMePanel } from './screens/SendAsMe';
 import { SettingsPanel } from './screens/SettingsPanel';
 import { AssistantLogo, Notice, StatusPill } from './ui';
 
-type Tab = 'home' | 'chats' | 'assistant' | 'send' | 'settings';
+type Tab = 'home' | 'chats' | 'assistant' | 'settings';
 
 function useNow(ms = 1000) {
   const [now, set] = useState(Date.now());
@@ -20,15 +19,9 @@ function useNow(ms = 1000) {
 
 export function Dashboard({ s }: { s: AppState }) {
   const [tab, setTab] = useState<Tab>('home');
-  const a = s.assistants.find((x) => x.id === s.settings.assistantId);
-  const canReply = !!a?.canReply && a.status === 'available';
-  const pending = s.requests.filter((r) => r.status === 'pending').length;
   const tabs: [Tab, string][] = [
-    ['home', 'Overview'], ['chats', 'Chats'], ['assistant', 'Assistant'],
-    ...(canReply ? [['send', `Send as me${pending ? ` (${pending})` : ''}`] as [Tab, string]] : []),
-    ['settings', 'Settings'],
+    ['home', 'Overview'], ['chats', 'Chats'], ['assistant', 'Assistant'], ['settings', 'Settings'],
   ];
-  useEffect(() => { if (tab === 'send' && !canReply) setTab('home'); }, [tab, canReply]);
 
   return (
     <div className="dash">
@@ -45,7 +38,6 @@ export function Dashboard({ s }: { s: AppState }) {
         {tab === 'home' && <Overview s={s} goto={setTab} />}
         {tab === 'chats' && <><h2>Chats to forward</h2><ChatPicker s={s} /></>}
         {tab === 'assistant' && <AssistantTab s={s} />}
-        {tab === 'send' && canReply && <SendAsMePanel s={s} />}
         {tab === 'settings' && <SettingsPanel s={s} onRerunSetup={() => void act('updateSettings', { setupComplete: false, setupStep: 'welcome' })} />}
       </main>
     </div>
@@ -59,7 +51,6 @@ function Overview({ s, goto }: { s: AppState; goto(t: Tab): void }) {
   const a = s.assistants.find((x) => x.id === s.settings.assistantId);
   const selected = s.chats.filter((c) => c.selected).length;
   const mins = s.nextDigestAt ? Math.max(0, Math.ceil((s.nextDigestAt - now) / 60000)) : null;
-  const pending = s.requests.filter((r) => r.status === 'pending');
   const link = s.health.link;
 
   return (
@@ -73,12 +64,6 @@ function Overview({ s, goto }: { s: AppState; goto(t: Tab): void }) {
       )}
       {link === 'reconnecting' && (
         <Notice kind="warn">Reconnecting to WhatsApp{s.health.downSince ? ` (since ${timeAgo(s.health.downSince)})` : ''}. Check that this computer is online. Messages are not lost; they'll be sent once it reconnects.</Notice>
-      )}
-      {pending.length > 0 && (
-        <Notice kind="warn">
-          Your assistant is waiting for you to approve {pending.length} message{pending.length > 1 ? 's' : ''}.{' '}
-          <button className="btn link" onClick={() => goto('send')}>Review</button>
-        </Notice>
       )}
       {s.update.status === 'downloaded' && (
         <Notice kind="info">A new version ({s.update.version}) is ready. <button className="btn link" onClick={() => void act('restartToUpdate')}>Restart to update</button></Notice>

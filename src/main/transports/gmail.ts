@@ -1,12 +1,12 @@
-// Gmail API transport. Sending needs only gmail.send. Reading replies and
-// tidying the Sent folder need gmail.modify, which is asked for separately.
+// Gmail API transport. Sending needs only gmail.send. Tidying the Sent folder
+// needs gmail.modify, which is asked for separately.
 //
 // Gmail keeps a copy of every message sent through the API in Sent, just like
 // SMTP. With gmail.modify we move the app's own copies to Trash by id.
 
 import fs from 'node:fs';
 import { DIGEST_SUBJECT_TAG } from '../digest.js';
-import { apiError, authPassed, addressOf, buildMime, newMessageId, type EmailTransport, type InMail, type OutMail } from './mail.js';
+import { apiError, buildMime, newMessageId, type EmailTransport, type OutMail } from './mail.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -47,30 +47,6 @@ export class GmailTransport implements EmailTransport {
     return { messageId };
   }
 
-  async fetchFrom(from: string, sinceMs: number): Promise<InMail[]> {
-    if (!this.canModify()) return [];
-    const q = `from:${from} after:${Math.floor(sinceMs / 1000)}`;
-    const list: any = await this.call(`/gmail/v1/users/me/messages?maxResults=20&q=${encodeURIComponent(q)}`);
-    const out: InMail[] = [];
-    for (const { id } of list.messages ?? []) {
-      const m: any = await this.call(`/gmail/v1/users/me/messages/${id}?format=full`);
-      const headers: { name: string; value: string }[] = m.payload?.headers ?? [];
-      const h = (n: string) => headers.filter((x) => x.name.toLowerCase() === n.toLowerCase()).map((x) => x.value);
-      const fromAddr = addressOf(h('From')[0] ?? '');
-      const date = Date.parse(h('Date')[0] ?? '') || Number(m.internalDate);
-      out.push({
-        id,
-        messageId: h('Message-ID')[0] ?? h('Message-Id')[0] ?? '',
-        from: fromAddr,
-        subject: h('Subject')[0] ?? '',
-        text: extractText(m.payload),
-        sentAt: date,
-        verified: fromAddr === from.toLowerCase() && authPassed(h('Authentication-Results'), fromAddr),
-      });
-    }
-    return out;
-  }
-
   async cleanupSent() {
     if (!this.canModify()) return 0;
     const q = `in:sent subject:"${DIGEST_SUBJECT_TAG}"`;
@@ -88,24 +64,3 @@ export class GmailTransport implements EmailTransport {
   }
 }
 
-function decode(data?: string) {
-  return data ? Buffer.from(data, 'base64url').toString('utf8') : '';
-}
-
-export function extractText(part: any): string {
-  if (!part) return '';
-  if (part.mimeType === 'text/plain') return decode(part.body?.data);
-  for (const p of part.parts ?? []) {
-    const t = extractText(p);
-    if (t) return t;
-  }
-  if (part.mimeType === 'text/html') return htmlToText(decode(part.body?.data));
-  return '';
-}
-
-export function htmlToText(html: string) {
-  return html
-    .replace(/<(br|\/p|\/div|\/li)\s*\/?>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
-}

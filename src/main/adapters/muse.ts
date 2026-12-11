@@ -12,7 +12,6 @@ export const muse = makeEmailAdapter(
     tagline: "Meta's personal agent that gets things done for you.",
     color: '#0866FF',
     status: 'available',
-    canReply: true,
     offersWhatsAppDelivery: false,
     fields: [{
       key: 'address',

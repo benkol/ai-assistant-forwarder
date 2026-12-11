@@ -11,7 +11,6 @@ export const grok = makeEmailAdapter(
     tagline: 'An always-on Grok that works on its own computer in the cloud.',
     color: '#111111',
     status: 'available',
-    canReply: true,
     offersWhatsAppDelivery: false,
     fields: [{
       key: 'address',

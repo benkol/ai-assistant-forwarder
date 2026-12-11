@@ -41,16 +41,3 @@ export function basePrompt(s: Settings, name: string): string {
     '   A digest may start with a "Context from me" section above the line. I wrote that part myself in the app: use it to understand who I am, who people are and what each chat is about.',
   ].join('\n');
 }
-
-export function commandPrompt(how: string): string {
-  return [
-    '',
-    `4. You can send a WhatsApp message as me, but only when I ask you to. To do that, ${how} containing exactly this block (one block per message):`,
-    '',
-    'SEND-AS-ME',
-    'To: <the chat name as it appears in the digest, or a phone number with country code, like +44 7700 900123>',
-    'Message: <the text to send>',
-    '',
-    'The app checks every request. Some chats need my approval first, and some are not allowed at all. It replies to tell you whether the message was sent, is waiting for my approval, or was refused. Don\'t retry a refused request.',
-  ].join('\n');
-}

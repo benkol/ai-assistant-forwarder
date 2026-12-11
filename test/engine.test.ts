@@ -61,7 +61,6 @@ async function setup(assistant: 'grok' | 'instinct') {
     setupComplete: true, setupStep: 'done', assistantId: assistant,
     assistantFields: { address: assistant === 'grok' ? 'bot@mail.grokbot.com' : 'me@mail.instinct.com' },
     email: { provider: 'google', address: 'me@gmail.com', extendedAccess: true },
-    sendAsMe: { enabled: true, hourlyLimit: 5 },
   });
   await engine.startWhatsApp();
   env.socks[0].groups = { [FAMILY]: { id: FAMILY, subject: 'Family Group' } };
@@ -107,21 +106,33 @@ describe('engine end to end (fake WhatsApp, fake Gmail)', () => {
     expect(mail.calls).toHaveLength(0);
   });
 
-  it('runs Instinct send-as-me commands from its WhatsApp chat, asking first', async () => {
+  it('never forwards or answers the Instinct chat or "Message yourself"', async () => {
     const { engine, env } = await setup('instinct');
-    engine.setChat(FAMILY, { sendMode: 'ask' });
     const sock = env.socks[0];
     sock.emit('messages.upsert', { type: 'notify', messages: [textMsg({ chat: INSTINCT, text: 'SEND-AS-ME\nTo: Family Group\nMessage: Running late' })] });
-    await new Promise((r) => setTimeout(r, 30));
-    const prompt = sock.sent.find((s) => s.jid === ME_PN);
-    expect(prompt?.content.text).toContain('Reply YES 1');
-    expect(sock.sent.find((s) => s.jid === INSTINCT)?.content.text).toMatch(/waiting for approval/);
-    expect(engine.getState().requests[0].status).toBe('pending');
-
     sock.emit('messages.upsert', { type: 'notify', messages: [textMsg({ chat: ME_PN, fromMe: true, text: 'YES 1' })] });
     await new Promise((r) => setTimeout(r, 30));
-    expect(sock.sent.find((s) => s.jid === FAMILY)?.content.text).toBe('Running late');
-    expect(engine.getState().requests[0].status).toBe('sent');
+    expect(engine.getState().queueCount).toBe(0);
+    expect(sock.sent).toHaveLength(0);
+  });
+
+  it('removes settings and files left over from "send as me"', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aaf-engine-'));
+    fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ setupComplete: true, sendAsMe: { enabled: true, hourlyLimit: 10 } }));
+    fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ chats: { [FAMILY]: { id: FAMILY, name: 'Family Group', kind: 'group', selected: true, sendMode: 'ask' } }, aliases: {}, activity: [], processedMail: { a: 1 }, lastMailPoll: 1, me: null }));
+    fs.writeFileSync(path.join(dir, 'send-as-me.json'), JSON.stringify({ requests: [], nextId: 1 }));
+    const engine = new Engine({
+      dataDir: dir, cipher: testCipher, oauthConfig: { google: { clientId: 'x' } },
+      openExternal: () => {}, desktopNotify: () => {}, spawnWorker: inProcessWorker(makeFakeEnv()),
+    });
+    engines.push(engine);
+    expect('sendAsMe' in engine.settings).toBe(false);
+    expect(fs.existsSync(path.join(dir, 'send-as-me.json'))).toBe(false);
+    expect(engine.getState().chats[0]).not.toHaveProperty('sendMode');
+    expect(engine.getState().chats[0].selected).toBe(true);
+    engine.flush();
+    const saved = JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8'));
+    expect(saved).not.toHaveProperty('processedMail');
   });
 
   it('checks the phone number before asking WhatsApp for a pairing code', async () => {

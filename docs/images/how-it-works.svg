@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 720 780" width="720" height="780" role="img" aria-labelledby="flow-title flow-desc">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 680 780" width="680" height="780" role="img" aria-labelledby="flow-title flow-desc">
   <title id="flow-title">How AI Assistant Forwarder works</title>
   <style>
   .bg { fill: #fff; }
@@ -16,19 +16,16 @@
   .you { fill: #EAF2FD; stroke: #9DBDEB; stroke-width: 1.5; }
   .wire { fill: none; stroke: #0F9D76; stroke-width: 2.5; }
   .wire.private { stroke: #AEB6BE; stroke-dasharray: 4 5; }
-  .wire.back { stroke: #3B7DD8; stroke-width: 2; stroke-dasharray: 7 6; }
-  .march { animation: march 1.2s linear infinite; }
-  @keyframes march { to { stroke-dashoffset: -26; } }
   .clock-hand { transform-origin: 470px 381px; animation: tick 4s steps(12) infinite; }
   @keyframes tick { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) {
-    .dot, .pdot, .bdot { display: none; }
-    .march, .clock-hand { animation: none; }
+    .dot, .pdot { display: none; }
+    .clock-hand { animation: none; }
   }
 
 </style>
-  <rect class="bg" x="0" y="0" width="720" height="780" rx="12" />
-  <desc id="flow-desc">Messages go from WhatsApp on your phone to the app on your computer. The app keeps only the chats you chose, adds your notes, and every 5 minutes emails new messages from your Gmail to your AI assistant. You can then ask your assistant about them. Optionally, your assistant can send WhatsApp messages for you after you approve each one.</desc>
+  <rect class="bg" x="0" y="0" width="680" height="780" rx="12" />
+  <desc id="flow-desc">Messages go from WhatsApp on your phone to the app on your computer. The app keeps only the chats you chose, adds your notes, and every 5 minutes emails new messages from your Gmail to your AI assistant. You can then ask your assistant about them.</desc>
 
   <!-- the app on the computer -->
   <g>
@@ -40,7 +37,6 @@
   <!-- wires (drawn first, so the moving dots pass behind the boxes) -->
   <path id="main" class="wire" d="M340 76 V700" />
   <path id="private" class="wire private" d="M490 197 H536" />
-  <path id="back" class="wire back march" d="M450 618 H676 V48 H450" />
 
   <!-- moving messages -->
   <g class="dots">
@@ -48,7 +44,6 @@
     <circle class="dot" r="7" fill="#0F9D76" opacity="0"><animateMotion dur="6s" begin="2s" repeatCount="indefinite"><mpath xlink:href="#main" /></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.04;.94;1" dur="6s" begin="2s" repeatCount="indefinite" /></circle>
     <circle class="dot" r="7" fill="#0F9D76" opacity="0"><animateMotion dur="6s" begin="4s" repeatCount="indefinite"><mpath xlink:href="#main" /></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.04;.94;1" dur="6s" begin="4s" repeatCount="indefinite" /></circle>
     <circle class="pdot" r="6" fill="#AEB6BE" opacity="0"><animateMotion dur="3s" begin="1s" repeatCount="indefinite"><mpath xlink:href="#private" /></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.7;1" dur="3s" begin="1s" repeatCount="indefinite" /></circle>
-    <circle class="bdot" r="6" fill="#3B7DD8" opacity="0"><animateMotion dur="7s" begin="3s" repeatCount="indefinite"><mpath xlink:href="#back" /></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.05;.93;1" dur="7s" begin="3s" repeatCount="indefinite" /></circle>
   </g>
 
   <!-- 1. phone -->
@@ -98,8 +93,4 @@
     <text class="t" x="340" y="748" text-anchor="middle">say about Friday's trip?"</text>
   </g>
 
-  <!-- optional send-as-me path -->
-  <g>
-    <text class="s" transform="translate(700 333) rotate(90)" text-anchor="middle" style="fill:#3B7DD8">Optional, off by default: your assistant sends a WhatsApp for you, after you approve it</text>
-  </g>
 </svg>

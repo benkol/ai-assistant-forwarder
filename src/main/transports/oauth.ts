@@ -32,7 +32,7 @@ export const ENDPOINTS: Record<EmailProvider, Endpoints> = {
 };
 
 export const GOOGLE_SEND = 'https://www.googleapis.com/auth/gmail.send';
-/** "Restricted" scope: read replies from the assistant and tidy the Sent folder. Asked for only when needed. */
+/** "Restricted" scope: tidy the Sent folder. Asked for only when the user turns that on. */
 export const GOOGLE_MODIFY = 'https://www.googleapis.com/auth/gmail.modify';
 
 export function scopesFor(provider: EmailProvider, extended: boolean): string[] {
@@ -168,7 +168,7 @@ export class OAuthManager {
     // Google lets people untick individual permissions on its consent screen.
     if (provider === 'google' && tok.scope) {
       if (!t.scope.includes(GOOGLE_SEND)) throw new Error('Google didn\'t give permission to send email. Please sign in again and keep "Send email on your behalf" ticked.');
-      if (extended && !t.scope.includes(GOOGLE_MODIFY)) throw new Error('Google didn\'t give permission to read your assistant\'s replies. Please sign in again and keep "Read, compose, and send emails" ticked.');
+      if (extended && !t.scope.includes(GOOGLE_MODIFY)) throw new Error('Google didn\'t give permission to tidy your Sent folder. Please sign in again and keep "Read, compose, and send emails" ticked.');
     }
     await this.save(t);
     return t;

@@ -36,7 +36,7 @@ export function EmailSignIn({ s, extended = false }: { s: AppState; extended?: b
       <details className="help-details">
         <summary>Google says "Google hasn't verified this app"?</summary>
         <p>That's expected: this app is shared among friends and family, so it hasn't been through Google's paid review.
-          The app can only send email for you; it can't read your inbox unless you turn on "Send as me" later.</p>
+          The app can only send email for you; it can't read your inbox.</p>
         <p><strong>1.</strong> Click <strong>Advanced</strong> (bottom left), not "Back to safety".</p>
         <img className="illustration" src="images/google-1-advanced.jpg" alt="Google warning screen with the Advanced link at the bottom left" />
         <p><strong>2.</strong> Click <strong>Go to AI Assistant Forwarder (unsafe)</strong>.</p>
@@ -51,7 +51,7 @@ export function EmailSignIn({ s, extended = false }: { s: AppState; extended?: b
 export function TeachPrompt({ s }: { s: AppState }) {
   const [text, setText] = useState('');
   const [where, setWhere] = useState('');
-  const key = JSON.stringify([s.settings.assistantId, s.settings.assistantFields, s.settings.email.address, s.settings.deliveryChannel, s.settings.sendAsMe.enabled]);
+  const key = JSON.stringify([s.settings.assistantId, s.settings.assistantFields, s.settings.email.address, s.settings.deliveryChannel]);
   useEffect(() => {
     void act<string>('teachPrompt').then(setText);
     void act<string>('teachWhere').then(setWhere);

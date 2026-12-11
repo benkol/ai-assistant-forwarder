@@ -2,17 +2,17 @@
 
 **Website and download: [forwarder.benkol.com](https://forwarder.benkol.com/)**
 
-A Windows desktop app (Electron) that forwards selected WhatsApp chats to the user's personal AI assistant, and can send WhatsApp messages on the user's behalf with safeguards. End users read [docs/USER-GUIDE.md](docs/USER-GUIDE.md); this file is for building, releasing and updating.
+A Windows desktop app (Electron) that forwards selected WhatsApp chats to the user's personal AI assistant. End users read [docs/USER-GUIDE.md](docs/USER-GUIDE.md); this file is for building, releasing and updating.
 
-<p align="center"><img src="docs/images/how-it-works.svg" width="560" alt="How it works: WhatsApp on your phone sends messages to the app on your computer, which keeps only the chats you turned on, adds your notes, and every 5 minutes emails new messages from your Gmail to your AI assistant. Optionally, the assistant can send a WhatsApp for you after you approve it."></p>
+<p align="center"><img src="docs/images/how-it-works.svg" width="560" alt="How it works: WhatsApp on your phone sends messages to the app on your computer, which keeps only the chats you turned on, adds your notes, and every 5 minutes emails new messages from your Gmail to your AI assistant."></p>
 
-The user guide shows the same chart (this SVG). The homepage, [forwarder.benkol.com](https://forwarder.benkol.com/) (`site/index.html`), has a simpler horizontal version without Send as me. If the flow changes, update all three.
+The user guide shows the same chart (this SVG). The homepage, [forwarder.benkol.com](https://forwarder.benkol.com/) (`site/index.html`), has a simpler horizontal version. If the flow changes, update all three.
 
 ## Quick start
 
 ```powershell
 npm install
-npm test                 # 53 tests: fake WhatsApp socket, fake Gmail/Outlook servers
+npm test                 # 44 tests: fake WhatsApp socket, fake Gmail/Outlook servers
 npm start                # run from source (real WhatsApp and email!)
 $env:AAF_DEMO = "1"; npm start   # demo mode: simulated WhatsApp + email, nothing leaves the PC
 npm run dist             # build release\AI-Assistant-Forwarder-Setup-<version>.exe
@@ -24,7 +24,7 @@ Requires Node 22+ (tested with Node 24). npm 12 blocks install scripts by defaul
 
 ```
  Electron main process (src/main/index.ts: window, tray, notifications, updater)
-   └─ Engine (src/main/engine.ts): queue, digests, adapters, send-as-me, health
+   └─ Engine (src/main/engine.ts): queue, digests, adapters, health
         ├─ WhatsApp worker: utilityProcess (src/main/whatsapp/worker.ts → core.ts, Baileys 7)
         ├─ Assistant adapters (src/main/adapters/*): one file per assistant
         └─ Email transports (src/main/transports/*): Gmail API, Microsoft Graph, OAuth (PKCE + loopback)
@@ -38,22 +38,21 @@ Requires Node 22+ (tested with Node 24). npm 12 blocks install scripts by defaul
 | `settings.json` | user settings (not secret) |
 | `state.json` | chats, LID↔phone aliases, health, activity log |
 | `queue.json` | messages waiting for the next digest (survives restarts) |
-| `send-as-me.json` | every send-as-me request and its result |
 | `secrets\whatsapp-login.bin`, `secrets\oauth.bin` | WhatsApp login and OAuth tokens, encrypted with Windows DPAPI (Electron `safeStorage`) |
 | `media\` | downloaded media waiting to be forwarded; deleted after delivery |
 | `logs\app.log` | capped at 5 × 5 MB, rotated; secrets scrubbed |
 
 **Delivery per assistant** (from the research in this project's first session):
 
-| Assistant | Digests go to | Send-as-me commands come from |
-|---|---|---|
-| Instinct | Email to the user's `@mail.instinct.com`; optional (warned) WhatsApp forwarding to +1 650 870 2892 | Instinct's WhatsApp chat on the user's account |
-| Meta Muse | Email to `@muse.ai` (user must verify their sending address in Muse) | Email from the Muse address (needs inbox access) |
-| xAI Grok Bot | Email to `@mail.grokbot.com` | Email from the bot's address |
-| Google Gemini Spark | Email to Spark's address (format unconfirmed, so not validated beyond "is an email") | Email from the Spark address |
-| Claude Duet, OpenAI Dots | "Coming soon": no confirmed inbound channel yet | |
+| Assistant | Digests go to |
+|---|---|
+| Instinct | Email to the user's `@mail.instinct.com`; optional (warned) WhatsApp forwarding to +1 650 870 2892 |
+| Meta Muse | Email to `@muse.ai` (user must verify their sending address in Muse) |
+| xAI Grok Bot | Email to `@mail.grokbot.com` |
+| Google Gemini Spark | Email to Spark's address (format unconfirmed, so not validated beyond "is an email") |
+| Claude Duet, OpenAI Dots | "Coming soon": no confirmed inbound channel yet |
 
-Command emails only run if DKIM or DMARC passed for the sender's domain (`Authentication-Results`), because a From header can be forged.
+The app only sends. It never reads incoming mail or acts on anything an assistant writes back.
 
 ### Prototype lessons and where they're handled
 
@@ -68,7 +67,7 @@ Command emails only run if DKIM or DMARC passed for the sender's domain (`Authen
 | 7 | UI must not overwrite unsaved edits | push-based state + `useDraft` in `renderer/api.ts` |
 | 8 | Offline `append` messages, dedupe, 24 h cut-off, persisted queue | `WaCore.onUpsert`, `queue.ts` |
 | 9 | Never forward assistant chat, self chat, status, newsletters, broadcasts | `WaCore.onMessage`, `Engine.workerConfig` |
-| 10 | DPAPI for secrets, no network-facing dashboard, untrusted input | `store.ts`, IPC-only UI with CSP, send-as-me defaults to off and recommends "ask me" |
+| 10 | DPAPI for secrets, no network-facing dashboard, untrusted input | `store.ts`, IPC-only UI with CSP, forward-only (nothing the assistant writes is acted on) |
 
 ## One-time setup: Google and Microsoft sign-in
 
@@ -123,7 +122,7 @@ The installer is **unsigned**, so the first run shows SmartScreen's "Windows pro
 
 ## Testing
 
-- `npm test`: unit and end-to-end tests with a fake Baileys socket (`test/fakeWhatsApp.ts`) and fake Google/Microsoft endpoints (`test/fakeMail.ts`). Covers version fallback, 405 backoff, 408 QR expiry, 401 unlink, LID migration, offline `append` messages, exclusions, media naming, digests, Gmail/Graph sending (including chunked uploads and Sent cleanup), forged-sender rejection, OAuth PKCE, send-as-me rules, and the alert state machine.
+- `npm test`: unit and end-to-end tests with a fake Baileys socket (`test/fakeWhatsApp.ts`) and fake Google/Microsoft endpoints (`test/fakeMail.ts`). Covers version fallback, 405 backoff, 408 QR expiry, 401 unlink, LID migration, offline `append` messages, exclusions, media naming, digests, Gmail/Graph sending (including chunked uploads and Sent cleanup), OAuth PKCE, and the alert state machine.
 - **Demo mode** (`AAF_DEMO=1`): a simulated WhatsApp (QR → auto "scan" after 6 s, sample groups, a new message every 15 s) and simulated Google/Microsoft servers. Uses a separate data folder (`…\AI Assistant Forwarder\demo`). "Sign in with Microsoft" works in demo mode only when the build has a Microsoft client id, or with `AAF_DEMO_MICROSOFT=1`.
 - `node scripts/screenshots.mjs`: clicks through setup in demo mode and refreshes `docs/images/*.png`. Add `--packaged` to run it against `release/win-unpacked` instead.
 - `npm run typecheck`.
@@ -131,16 +130,16 @@ The installer is **unsigned**, so the first run shows SmartScreen's "Windows pro
 Before the first real use, still to do with real accounts (nothing real has been linked or sent yet):
 1. Link a real WhatsApp and check groups, contacts, media download and LID mapping.
 2. Sign in with Microsoft once it's registered. (Google sign-in was tested live on 2 Dec 2026: refresh token, token refresh and the `gmail.send` permission all work.)
-3. Send a real test digest to each assistant you can access, and check that send-as-me replies pass the DKIM/DMARC check for each assistant's domain.
+3. Send a real test digest to each assistant you can access.
 
 ## Adding a seventh assistant
 
 1. Add the id to `AssistantId` in `src/shared/types.ts`.
-2. Create `src/main/adapters/<id>.ts`. For an email assistant this is about 25 lines with `makeEmailAdapter` (see `grok.ts`). For an API/webhook assistant, implement `AssistantAdapter` directly: `deliver`, `notify`, `replySource`, `teachPrompt`, `validate`.
+2. Create `src/main/adapters/<id>.ts`. For an email assistant this is about 25 lines with `makeEmailAdapter` (see `grok.ts`). For an API/webhook assistant, implement `AssistantAdapter` directly: `deliver`, `notify`, `teachPrompt`, `validate`.
 3. Add it to `ADAPTERS` in `src/main/adapters/index.ts`.
 4. Put its icon in `src/renderer/images/assistants/` and add it to `LOGO_FILES` in `src/renderer/ui.tsx`. Without one, the app shows a coloured letter tile. The current icons are each product's own site icon (downloaded 3 Dec 2026). Duet, Dots, Grok Bot and Spark use their company's general icon. No company publishes a logo kit, and Google's brand rules restrict logo use to partners.
 
-The UI picks it up automatically: card, connect form, teach prompt, and the Send-as-me tab if `canReply` is true.
+The UI picks it up automatically: card, connect form and teach prompt.
 
 ## Project layout
 
@@ -150,7 +149,6 @@ src/main/index.ts            Electron shell: window, tray, IPC, updater, login i
 src/main/engine.ts           orchestration
 src/main/digest.ts           digest text, media file names, splitting large emails
 src/main/queue.ts            persisted, de-duplicated queue
-src/main/sendAsMe.ts         command parsing and safeguards
 src/main/health.ts           tray colour and outage alerts
 src/main/store.ts            atomic JSON + DPAPI secret store
 src/main/log.ts              rotating logs, console scrubbing

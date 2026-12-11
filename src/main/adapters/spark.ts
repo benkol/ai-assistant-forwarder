@@ -12,7 +12,6 @@ export const spark = makeEmailAdapter(
     tagline: "Google's 24/7 agent that works across Gmail, Docs and more.",
     color: '#1A73E8',
     status: 'available',
-    canReply: true,
     offersWhatsAppDelivery: false,
     fields: [{
       key: 'address',

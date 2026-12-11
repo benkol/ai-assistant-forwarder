@@ -199,11 +199,9 @@ function actions(): Record<string, Action> {
     signOut: () => engine.signOut(),
     sendTest: () => engine.sendTest(),
     sendNow: () => engine.deliverDigest(true),
-    decide: (id: number, yes: boolean) => engine.sam.decide(id, yes),
     cleanupSent: () => engine.cleanupSent(),
     teachPrompt: () => engine.teachPrompt(),
     teachWhere: () => engine.adapter?.teachWhere ?? '',
-    sendAsMeAvailable: () => engine.sendAsMeAvailable(),
     copy: (text: string) => clipboard.writeText(String(text)),
     openExternal: (url: string) => { if (/^https:\/\//.test(url)) void shell.openExternal(url); },
     openLogs: () => shell.openPath(path.join(app.getPath('userData'), 'logs')),
@@ -241,7 +239,6 @@ app.whenReady().then(async () => {
   });
 
   let pushTimer: NodeJS.Timeout | null = null;
-  let knownPending = new Set(engine.sam.pending().map((r) => r.id));
   engine.on('state', () => {
     if (pushTimer) return;
     pushTimer = setTimeout(() => {
@@ -249,10 +246,6 @@ app.whenReady().then(async () => {
       const state = engine.getState();
       win?.webContents.send('aaf:state', state);
       refreshTray();
-      for (const r of engine.sam.pending()) {
-        if (!knownPending.has(r.id)) notify('Your assistant wants to send a message', `To ${r.chatName}: "${r.text.slice(0, 120)}". Approve it in the app or reply YES ${r.id} in "Message yourself".`);
-      }
-      knownPending = new Set(engine.sam.pending().map((r) => r.id));
     }, 150);
   });
   engine.on('settings', (before: Settings) => {
