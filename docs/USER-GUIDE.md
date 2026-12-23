@@ -78,7 +78,7 @@ Click the assistant you use, then **Continue**.
 | Assistant | Where to find its email address |
 |---|---|
 | Instinct | Every user has their own address ending in **@mail.instinct.com**. Ask Instinct: *"What is your email address?"* |
-| Meta Muse | In the Muse app, open **Mail**. It ends in **@muse.ai** (needs a paid Muse plan). |
+| Meta Muse | Ask Muse in chat: *"Set up an email address for yourself."* It ends in **@muse.ai**. Choose the name carefully, because it can't be changed later. Muse email may not be available in every country yet. |
 | Grok Bot | Ask your bot: *"Please claim an email address for yourself."* It ends in **@mail.grokbot.com**. |
 | Gemini Spark | In the Gemini app: **Settings → Spark**. |
 
@@ -102,7 +102,7 @@ With Google you'll see a warning first. This is expected: the app is shared priv
 
 The app can only *send* email for you. It can't read your inbox. You can remove its access any time in your Google Account under **Security → Your connections to third-party apps**.
 
-> **Meta Muse users:** in the Muse app, open Mail and add the email address you just signed in with as a **verified address**. Muse ignores email from addresses that aren't verified.
+> **Meta Muse users:** in Muse's mail settings, add the email address you just signed in with, then confirm it with the code Muse emails you. Otherwise Muse treats your forwarded messages as coming from a stranger.
 
 **Step 3: Tell your assistant about the app.** Click **Copy message**, then paste it into a chat with your assistant (the app tells you where) and send it. You only do this once.
 

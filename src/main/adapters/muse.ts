@@ -1,5 +1,7 @@
-// Meta Muse: digests go to the user's Muse Mail address (@muse.ai, paid plans,
-// US and Canada at launch). Muse only trusts mail from addresses the user has
+// Meta Muse: digests go to the user's Muse Mail address (@muse.ai). Meta is
+// rolling it out in "supported markets"; a user reported it working on a free plan
+// (checked 16 Dec 2026; no official country or plan list found). Muse only trusts
+// mail from addresses the user has
 // verified, so setup asks the user to verify the address they sign in with.
 
 import { makeEmailAdapter } from './emailAdapter.js';
@@ -18,10 +20,10 @@ export const muse = makeEmailAdapter(
       label: "Muse's email address",
       placeholder: 'yourname@muse.ai',
       domain: 'muse.ai',
-      help: 'Open the Muse app and go to Mail to see the address you picked. Muse Mail needs a paid Muse plan.',
+      help: 'If Muse has no address yet, ask it in chat: "Set up an email address for yourself." Choose the name carefully, because it can\'t be changed later. Muse email may not be available in every country yet.',
     }],
     setupHelp: [
-      'In the Muse app, open Mail and add the email address you will sign in with below as one of your verified addresses. Muse ignores email from addresses that are not verified.',
+      'In Muse\'s mail settings, add the email address you sign in with here, then confirm it with the code Muse emails you. Otherwise Muse treats your forwarded messages as coming from a stranger.',
     ],
   },
   'Open a chat with Muse in the Muse app and paste this message.',
